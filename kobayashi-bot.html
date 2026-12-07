@@ -55,6 +55,10 @@ header p{margin:6px 0 0;font-size:15px;opacity:.9}
 .chip:hover,.chip:focus-visible{background:var(--main);color:#fff;outline:none}
 .sos{background:var(--sos-bg);border:2px solid var(--sos-line)}
 .sos h2{color:var(--sos-ink)}
+.nw{white-space:nowrap}
+.sos a.c119{display:flex;align-items:center;justify-content:center;min-height:60px;margin:10px 0;padding:10px 18px;border-radius:14px;background:var(--sos-ink);color:#fff;font-size:22px;font-weight:700;text-decoration:none}
+.sos a.c119:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sos a.tl{font-weight:700;white-space:nowrap;color:var(--sos-ink)}
 .kid{border:2px solid var(--acc)}
 .kid a{font-weight:700;white-space:nowrap}
 .hosp{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0}
@@ -372,11 +376,20 @@ function hoursText(i,dept){
   if(i.closed)s+=(s?'(休診:'+i.closed+')':'休診:'+i.closed);
   return s||'診療時間は医療機関へお問い合わせください';
 }
+/* 並び順:0=その科を専門にしている診療所 → 1=そのほかの診療所 → 2=病院(同じグループ内は元の順) */
+function iryoRank(i,dept){
+  if(i.kind==='病院')return 2;
+  const words=dept.n.split('・').concat(dept.m,DX[dept.id]||[]);
+  if(words.some(w=>(i.n||'').includes(w)))return 0;
+  const g=new Set();(i.deps||[]).forEach(v=>{const d=DEPTS.find(x=>x.m.includes(v));if(d)g.add(d.id)});
+  return g.size<=2?0:1;
+}
 const CHECK='<div class="chk">受診前に医療機関へご確認ください。診療時間や担当医は変わることがあります。</div>';
 function iryoSearch(dept,city){
   const m=add('bot','<p style="margin:0">医療機関をさがしています…</p>');
   loadIryo().then(d=>{
-    const hit=d.items.filter(i=>(i.deps||[]).some(v=>dept.m.includes(v))&&(!city||i.city===city));
+    const hit=d.items.filter(i=>(i.deps||[]).some(v=>dept.m.includes(v))&&(!city||i.city===city))
+      .map((i,x)=>[iryoRank(i,dept),x,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(a=>a[2]);
     const where=city?city+'の':'';
     let h=`<h2>${esc(where+dept.n)}の医療機関</h2>`;
     if(!hit.length){
@@ -407,7 +420,7 @@ function ask(text){
   add('me',esc(raw));
   const q=norm(raw);
   if(SOS.some(w=>q.includes(norm(w)))){
-    add('bot sos','<h2>命に関わるときは、すぐに119番へ</h2><p style="margin:0">胸の痛み、息苦しさ、意識がない、呼吸がおかしい、ひどい出血などは、迷わず救急車を呼んでください。<br>自分で病院に行ける程度の急病なら、時間外急病診療電話案内 <b>0984-23-8212</b>(平日19〜22時、休日9〜12時)へ。</p>');
+    add('bot sos','<h2><span class="nw">命に関わるときは、</span><br><span class="nw">すぐに119番へ</span></h2><p style="margin:0">胸の痛み、息苦しさ、意識がない、呼吸がおかしい、ひどい出血などは、迷わず救急車を呼んでください。</p><a class="c119" href="tel:119">119番に電話する</a><p style="margin:0">自分で病院に行ける程度の急病なら、時間外急病診療電話案内 <a class="tl" href="tel:0984238212">0984-23-8212</a>(平日19〜22時、休日9〜12時)へ。</p>');
     if(has(q,KID))kidBox();
     return;
   }
