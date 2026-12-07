@@ -55,6 +55,16 @@ header p{margin:6px 0 0;font-size:15px;opacity:.9}
 .chip:hover,.chip:focus-visible{background:var(--main);color:#fff;outline:none}
 .sos{background:var(--sos-bg);border:2px solid var(--sos-line)}
 .sos h2{color:var(--sos-ink)}
+.kid{border:2px solid var(--acc)}
+.kid a{font-weight:700;white-space:nowrap}
+.hosp{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0}
+.hosp b{display:block;font-size:17px;line-height:1.4}
+.hosp .hc{font-size:14px;color:var(--sub)}
+.hosp .ht{font-size:15px;margin-top:2px}
+.hosp a.ph{display:inline-flex;align-items:center;min-height:44px;font-size:18px;font-weight:700;color:var(--main)}
+.more{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;margin-top:6px;border-radius:12px;background:var(--acc);color:var(--acc-ink);font-weight:700;text-decoration:none}
+.more:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.chk{margin-top:10px;padding:8px 12px;border:1px dashed var(--field);border-radius:8px;background:#FFFDF5;font-size:15px}
 form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 #q{flex:1;font:inherit;font-size:17px;min-height:50px;padding:10px 14px;border:2px solid var(--field);border-radius:12px;background:var(--card);color:var(--ink)}
 #q:focus{outline:none;border-color:var(--main)}
@@ -103,7 +113,8 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px}
 
 <footer><div class="wrap note">
   このボットは小林市の公式サービスではありません。小林市ホームページ(医療・健康・福祉)の掲載内容を、2026年12月7日時点で要約したものです。制度や金額、開催日程は変わることがあります。手続きの前に、各回答の「元のページ」または担当窓口で最新情報をご確認ください。<br>
-  情報元:<a href="https://www.city.kobayashi.lg.jp/iryo_kenko_fukushi/index.html">小林市ホームページ 医療・健康・福祉</a>
+  情報元:<a href="https://www.city.kobayashi.lg.jp/iryo_kenko_fukushi/index.html">小林市ホームページ 医療・健康・福祉</a><br>
+  医療機関さがし:厚生労働省 医療情報ネットのデータを<a href="https://support-navi-kobayashi.vercel.app/iryo-search.html">医療機関検索ページ</a>から読み込んで表示しています。症状から病名や診療科を判断することはしません。
 </div></footer>
 
 <script>
@@ -283,15 +294,126 @@ function answer(e,others){
   if(rel.length)h+='<div class="src" style="margin-top:10px">こちらもよく見られています</div>'+chips(rel);
   add('bot',h);
 }
-const SOS=['意識がない','息をしていない','呼吸','倒れて','動かない','血が止まら','けいれん','救急車','119'];
+/* 緊急をうかがわせる言葉(「呼吸器内科」などの科名には反応しない言い方にする) */
+const SOS=['意識がない','意識が無','意識がおかしい','息をしていない','息してない','呼吸をしていない','呼吸していない','呼吸がおかしい','呼吸が苦し','呼吸ができ','息が苦し','息苦し','息ができ','胸が痛','胸の痛','胸が苦し','胸が締め付け','倒れて','動かない','血が止まら','けいれん','痙攣','ひきつけ','ろれつ','救急車','119'];
+const KID=['子ども','子供','こども','小児','赤ちゃん','乳児','幼児'];
+const KURG=['急','熱','夜','吐','ぐったり','下痢','咳','せき','具合','休日','泣き止','発疹','誤飲','飲み込'];
+function kidBox(){
+  add('bot kid','<h2>お子さんの急な病気で迷ったら</h2><p style="margin:0">受診したほうがよいか、どうしたらよいか迷うときは、<b>こども医療電話相談</b>へ。<br>電話:<a href="tel:%238000">#8000</a>(看護師などが相談にのります)<br>意識がない・けいれんが止まらない・呼吸がおかしいときは、すぐに<b>119番</b>へ。</p>');
+}
+
+/* ===== 医療機関さがし(データは support-navi-kobayashi から毎回読み込む。コピーは持たない) ===== */
+const IRYO_URL='https://support-navi-kobayashi.vercel.app/data/iryo.json';
+const IRYO_PAGE='https://support-navi-kobayashi.vercel.app/iryo-search.html';
+/* 診療科のまとめ方は医療機関検索ページと同じ(結果をそろえるため) */
+const DEPTS=[
+ {id:'naika',n:'内科',m:['内科']},
+ {id:'shokaki',n:'消化器内科',m:['消化器内科','胃腸内科','内視鏡内科']},
+ {id:'junkanki',n:'循環器内科',m:['循環器内科','心臓血管内科']},
+ {id:'kokyuki',n:'呼吸器内科',m:['呼吸器内科']},
+ {id:'tonyo',n:'糖尿病内科',m:['糖尿病内科','糖尿病・内分泌内科','内分泌内科','代謝内科']},
+ {id:'geka',n:'外科',m:['外科','消化器外科','肛門外科','大腸・肛門外科','乳腺外科','呼吸器外科','心臓血管外科','腫瘍外科']},
+ {id:'seikei',n:'整形外科',m:['整形外科','リウマチ科','脊椎脊髄外科']},
+ {id:'nou',n:'脳神経外科・神経内科',m:['脳神経外科','脳神経内科','神経内科']},
+ {id:'reha',n:'リハビリテーション科',m:['リハビリテーション科']},
+ {id:'hifu',n:'皮膚科',m:['皮膚科']},
+ {id:'ganka',n:'眼科',m:['眼科']},
+ {id:'jibi',n:'耳鼻咽喉科',m:['耳鼻いんこう科','耳鼻咽喉科','頭頸部・耳鼻いんこう科','気管食道外科']},
+ {id:'shoni',n:'小児科',m:['小児科']},
+ {id:'seishin',n:'精神科・心療内科',m:['精神科','心療内科','神経科']},
+ {id:'hinyoki',n:'泌尿器科・腎臓内科',m:['泌尿器科','腎臓内科']},
+ {id:'fujin',n:'産婦人科・婦人科',m:['産婦人科','婦人科','産科']},
+ {id:'shika',n:'歯科',m:['歯科','小児歯科','歯科口腔外科','矯正歯科']}
+];
+/* 科をはっきり指す言いかえ(そのまま検索する) */
+const DX={shika:['歯医者','歯科医','歯のお医者'],ganka:['目医者','眼医者','目のお医者'],jibi:['耳鼻科','耳医者'],hifu:['皮ふ科','皮フ科','ひふ科'],shokaki:['胃腸科'],seikei:['整形'],seishin:['心療'],fujin:['産婦人'],shoni:['小児科']};
+/* 体の部位など(病院をさがす言葉と一緒なら検索。症状の言葉と一緒なら科を選んでもらう) */
+const BX={ganka:['目','眼'],jibi:['耳','鼻'],shokaki:['胃腸'],junkanki:['心臓'],seikei:['骨'],shoni:['子ども','子供','こども'],hifu:['皮ふ','皮膚'],shika:['歯']};
+const CX=['病院','医者','医院','クリニック','診療所','医療機関','受診','診てくれ','みてくれ','診察','かかりつけ'];
+const SY=['痛','いたい','かゆ','痒','熱','腫','はれ','しびれ','痺','咳','せき','吐','下痢','めまい','出血','具合','調子','苦し','だるい','充血','見えにく','見えな','聞こえ','鼻水','鼻づまり','鼻血','湿疹','発疹','ぶつけ','折れ','骨折','ねんざ','捻挫','不調','症状','違和感','転ん','けが','怪我'];
+const TIME=['夜','休日','日曜','祝日','当番','救急','時間外','土日','年末','正月','急病'];
+const CITY=[['小林市',['小林','こばやし']],['えびの市',['えびの']],['高原町',['高原','たかはる']]];
+const DT=[];DEPTS.forEach(d=>{d.n.split('・').concat(d.m,DX[d.id]||[]).forEach(t=>DT.push([norm(t),d]))});
+const BT=[];Object.entries(BX).forEach(([id,a])=>a.forEach(t=>BT.push([norm(t),DEPTS.find(d=>d.id===id)])));
+const has=(q,list)=>list.some(w=>q.includes(norm(w)));
+const longest=(q,list)=>{let best=null;for(const [t,d] of list)if(q.includes(t)&&(!best||t.length>best[0].length))best=[t,d];return best&&best[1]};
+
+function iryoIntent(q){
+  if(has(q,TIME))return null; /* 夜間・休日は今の案内を優先 */
+  const city=(CITY.find(([,w])=>has(q,w))||[])[0]||'';
+  const d=longest(q,DT);
+  if(d)return {dept:d,city};
+  const b=longest(q,BT);
+  if(b&&has(q,SY))return {city,symptom:true};
+  if(b&&has(q,CX))return {dept:b,city};
+  if(has(q,CX))return {city};
+  return null;
+}
+let iryoP=null;
+function loadIryo(){
+  if(!iryoP){
+    iryoP=Promise.race([
+      fetch(IRYO_URL).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),
+      new Promise((_,ng)=>setTimeout(()=>ng(new Error('timeout')),10000))
+    ]).then(d=>{if(!d||!Array.isArray(d.items))throw new Error('format');return d});
+    iryoP.catch(()=>{iryoP=null});
+  }
+  return iryoP;
+}
+function pageURL(dept,city){
+  const p=new URLSearchParams();if(dept)p.set('dept',dept.n);if(city)p.set('city',city);
+  const s=p.toString();return IRYO_PAGE+(s?'?'+s:'');
+}
+function hoursText(i,dept){
+  const hs=i.hours||[];
+  const h=hs.find(x=>(x.d||[]).some(v=>dept.m.includes(v)))||hs[0];
+  let s='';
+  if(h&&h.t&&h.t.length)s=h.t[0][0]+' '+h.t[0][1]+(h.t.length>1?' ほか':'');
+  if(i.closed)s+=(s?'(休診:'+i.closed+')':'休診:'+i.closed);
+  return s||'診療時間は医療機関へお問い合わせください';
+}
+const CHECK='<div class="chk">受診前に医療機関へご確認ください。診療時間や担当医は変わることがあります。</div>';
+function iryoSearch(dept,city){
+  const m=add('bot','<p style="margin:0">医療機関をさがしています…</p>');
+  loadIryo().then(d=>{
+    const hit=d.items.filter(i=>(i.deps||[]).some(v=>dept.m.includes(v))&&(!city||i.city===city));
+    const where=city?city+'の':'';
+    let h=`<h2>${esc(where+dept.n)}の医療機関</h2>`;
+    if(!hit.length){
+      h+=`<p style="margin:0">${esc(where+dept.n)}は、この一覧(小林市・えびの市・高原町)では見つかりませんでした。</p>`;
+    }else{
+      h+=`<p style="margin:0">「${esc(dept.n)}」で探しました。全${hit.length}件${hit.length>5?'のうち5件':''}を表示しています。</p>`;
+      h+=hit.slice(0,5).map(i=>`<div class="hosp"><b>${esc(i.n)}</b><span class="hc">${esc(i.city)}</span>`+
+        (i.tel?`<div><a class="ph" href="tel:${esc(i.tel.replace(/[^\d]/g,''))}">電話 ${esc(i.tel)}</a></div>`:'<div class="ht">電話:掲載なし</div>')+
+        `<div class="ht">${esc(hoursText(i,dept))}</div></div>`).join('');
+    }
+    h+=`<a class="more" href="${esc(pageURL(dept,city))}" target="_blank" rel="noopener">すべて見る${hit.length?'('+hit.length+'件)':''}</a>`;
+    h+=CHECK+`<div class="src">出典:${esc(d.source||'厚生労働省 医療情報ネット')}${d.asOf?'('+esc(d.asOf)+')':''}${d.telSource?'/電話番号:'+esc(d.telSource):''}</div>`;
+    m.innerHTML=h;log.scrollTop=log.scrollHeight;
+  }).catch(()=>{
+    m.innerHTML=`<h2>医療機関の情報を読み込めませんでした</h2><p style="margin:0">医療機関検索ページでおさがしください。</p><a class="more" href="${esc(pageURL(dept,city))}" target="_blank" rel="noopener">医療機関検索ページを開く</a>`;
+    log.scrollTop=log.scrollHeight;
+  });
+}
+function iryoChips(city,symptom){
+  const lead=symptom
+    ?'<h2>診療科を選んでください</h2><p style="margin:0">このボットでは、症状から病気や診療科を判断することはできません。かかりたい診療科を選んでください。迷うときは、かかりつけの医療機関に電話で相談しましょう。</p>'
+    :'<h2>医療機関をさがす</h2><p style="margin:0">診療科を選んでください。'+(city?esc(city)+'の医療機関から探します。':'市町村名(小林・えびの・高原)を入れると絞り込めます。')+'</p>';
+  add('bot',lead+chips(DEPTS.map(d=>(city?city+'の':'')+d.n))+`<div class="src" style="margin-top:10px"><a href="${esc(pageURL(null,city))}" target="_blank" rel="noopener">医療機関検索ページで探す</a></div>`+CHECK+'<div class="src">出典:厚生労働省 医療情報ネット</div>');
+}
+
 function ask(text){
   const raw=text.trim();if(!raw)return;
   add('me',esc(raw));
   const q=norm(raw);
   if(SOS.some(w=>q.includes(norm(w)))){
-    add('bot sos','<h2>命に関わるときは、すぐに119番へ</h2><p style="margin:0">意識がない、呼吸がおかしい、ひどい出血などは、迷わず救急車を呼んでください。<br>自分で病院に行ける程度の急病なら、時間外急病診療電話案内 <b>0984-23-8212</b>(平日19〜22時、休日9〜12時)へ。</p>');
+    add('bot sos','<h2>命に関わるときは、すぐに119番へ</h2><p style="margin:0">胸の痛み、息苦しさ、意識がない、呼吸がおかしい、ひどい出血などは、迷わず救急車を呼んでください。<br>自分で病院に行ける程度の急病なら、時間外急病診療電話案内 <b>0984-23-8212</b>(平日19〜22時、休日9〜12時)へ。</p>');
+    if(has(q,KID))kidBox();
     return;
   }
+  if(has(q,KID)&&has(q,KURG))kidBox();
+  const it=iryoIntent(q);
+  if(it){it.dept?iryoSearch(it.dept,it.city):iryoChips(it.city,it.symptom);return}
   const ranked=KB.map(e=>({e,s:score(e,q)})).filter(x=>x.s>=4).sort((a,b)=>b.s-a.s);
   if(!ranked.length){
     add('bot','<h2>うまく見つけられませんでした</h2><p style="margin:0">言葉を変えて聞いてみるか、下の分野から選んでください。迷ったときは、高齢の方のことなら<b>地域包括支援センター</b>、障がい・生活のことなら<b>福祉課</b>が相談の入口です。</p>'+telHTML(['hokatsu','choju','fukushi'])+chips(CATS.map(c=>c.n)));
@@ -302,7 +424,7 @@ function ask(text){
 function showCat(name){
   const c=CATS.find(x=>x.n===name);if(!c)return false;
   add('me',esc(c.n));
-  add('bot',`<h2>${esc(c.n)}</h2><p style="margin:0">知りたいことを選んでください。</p>`+chips(KB.filter(e=>e.c===c.id).map(e=>e.t)));
+  add('bot',`<h2>${esc(c.n)}</h2><p style="margin:0">知りたいことを選んでください。</p>`+chips((c.id==='iryo'?['医療機関をさがす']:[]).concat(KB.filter(e=>e.c===c.id).map(e=>e.t))));
   return true;
 }
 function pick(t){
@@ -318,7 +440,7 @@ $('#cats').addEventListener('click',ev=>{const b=ev.target.closest('.cat');if(b)
 const CT=[['choju','介護保険・高齢者福祉・認知症'],['hokatsu','高齢者と家族の総合相談(小林地区)'],['seibu','高齢者と家族の総合相談(西部)'],['nojiri','高齢者と家族の総合相談(野尻)'],['miho','須木地区の相談'],['fukushi','障がい福祉・生活保護・民生委員'],['hoken','国民健康保険・後期高齢者医療'],['kenko','予防接種・健診・救急医療体制'],['kyubyo','夜間・休日の受診先案内'],['daihyo','どこに聞けばよいか迷ったら']];
 $('#contacts').innerHTML=CT.map(([k,d])=>`<tr><td>${esc(T[k][0])}</td><td>${esc(d)}</td><td class="n">${esc(T[k][1])}</td></tr>`).join('');
 
-add('bot','<h2>こんにちは</h2><p style="margin:0">小林市の介護・医療・福祉について、知りたいことを入力してください。「親の介護保険を申請したい」「夜に熱が出た」のような普段の言葉で大丈夫です。</p>'+chips(['介護保険の申請はどこ?','ひとり暮らしの親が心配','認知症の家族との接し方','おむつ代は控除になる?','夜間に具合が悪くなった']));
+add('bot','<h2>こんにちは</h2><p style="margin:0">小林市の介護・医療・福祉について、知りたいことを入力してください。「親の介護保険を申請したい」「夜に熱が出た」のような普段の言葉で大丈夫です。</p>'+chips(['医療機関をさがす','介護保険の申請はどこ?','ひとり暮らしの親が心配','認知症の家族との接し方','おむつ代は控除になる?','夜間に具合が悪くなった']));
 }
 </script>
 </body>
