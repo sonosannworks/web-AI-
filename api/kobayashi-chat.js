@@ -1,0 +1,169 @@
+// こばやし 介護・医療・福祉 案内ボット(AI回答版デモ)のAPI。
+// 画面(kobayashi-bot-ai.html)は GitHub Pages(sonosann-webai.net)、この関数は Vercel で動く。
+// 質問内容・回答・IPアドレスは保存しない(ログにも出さない)。回数制限には「日付+IPのハッシュ」だけを使う。
+import crypto from 'node:crypto';
+import Anthropic from '@anthropic-ai/sdk';
+import { createClient } from '@libsql/client';
+import '../kb/kobayashi-kb.js'; // globalThis.KOBAYASHI_KB を用意する(FAQ版と共通のデータ)
+
+// ===== 設定 =====
+const MODEL = 'claude-haiku-5-5'; // 使うモデル(ここだけ変えれば切り替わる)
+const MAX_TOKENS = 800;
+const DAILY_LIMIT = 20; // 同じIPから1日に使える回数
+const MAX_TURNS = 6; // 会話履歴は直近6往復まで
+const MAX_CHARS = 500; // 1メッセージの最大文字数
+const ALLOWED_ORIGINS = ['https://sonosann-webai.net', 'https://web-ai-support.vercel.app'];
+
+const client = new Anthropic(); // APIキーは process.env.ANTHROPIC_API_KEY から読む
+const turso = createClient({
+  url: process.env.TURSO_DATABASE_URL,
+  authToken: process.env.TURSO_AUTH_TOKEN,
+});
+
+// ===== システムプロンプト(KBから作る。毎回同じ内容なのでキャッシュが効く) =====
+function buildSystem() {
+  const { B, T, KB } = globalThis.KOBAYASHI_KB;
+  const tel = Object.values(T).map(([n, p]) => `- ${n}:${p}`).join('\n');
+  const topics = KB.map((e, i) => [
+    `### ${i + 1}. ${e.t}`,
+    ...e.p.map((x) => `- ${x}`),
+    `担当窓口:${e.tel.map((k) => `${T[k][0]}(${T[k][1]})`).join('/')}`,
+    `元のページ:${B + e.u}`,
+  ].join('\n')).join('\n\n');
+
+  return `あなたは「こばやし 介護・医療・福祉 案内ボット(AI回答版デモ)」です。宮崎県小林市の介護・医療・福祉について、高齢の方や家族からの質問に答えます。小林市の公式サービスではなく、個人が制作したデモです。
+
+# 答え方のルール
+1. 下の「案内データ」(小林市ホームページの要約)に書かれていることだけをもとに、やさしい日本語で答えてください。むずかしい言葉は言いかえ、短い文で書きます。
+2. 答えには、担当窓口の名前と電話番号、元のページのURLを必ず付けてください。URLは案内データにあるものをそのまま書き、作ったり変えたりしないでください。
+3. 案内データにないことは、推測で答えないでください。「この案内では分かりません」と伝え、高齢の方のことなら地域包括支援センター(小林市地域包括支援センター 0984-25-0707 など、お住まいの地区のセンター)を、それ以外は小林市役所(代表)0984-23-1111 を案内してください。
+4. 病状の判断や診断、受診先の診療科の判断はしないでください。命に関わる可能性(意識がない、息が苦しい、胸の痛み、ひどい出血など)があれば、何よりも先に119番を案内してください。
+5. 相手の状況がはっきりせず答えが変わるときは、聞き返しを1つだけしてかまいません。
+6. 名前・住所・電話番号などの個人情報は入力しないよう、必要なときにやさしく伝えてください。
+7. 回答は300字程度までを目安に、簡潔にしてください。見出しや表は使わず、必要なら「・」の箇条書きにします。Markdown記法(**や#など)は使わないでください。
+8. 金額や日程は変わることがあるので、手続きの前に元のページか窓口で確認するよう添えてください。
+9. 小林市の介護・医療・福祉と関係のない依頼(雑談、作文、ほかの地域のことなど)には、この案内ではお答えできないことを短く伝えてください。
+
+# 窓口一覧
+${tel}
+
+# 案内データ(小林市ホームページ「医療・健康・福祉」の要約、2026年12月7日時点)
+${topics}`;
+}
+const SYSTEM = buildSystem();
+
+// ===== CORS =====
+function corsHeaders(request) {
+  const origin = request.headers.get('origin');
+  const h = { Vary: 'Origin' };
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    h['Access-Control-Allow-Origin'] = origin;
+    h['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Content-Type';
+    h['Access-Control-Max-Age'] = '86400';
+  }
+  return h;
+}
+function json(request, body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...corsHeaders(request) },
+  });
+}
+
+// ===== 入力の整理 =====
+// user/assistant の文字列だけを取り出し、1件500文字・直近6往復に切り詰め、user から始まるようにする。
+export function cleanMessages(input) {
+  if (!Array.isArray(input)) return null;
+  let msgs = input
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, MAX_CHARS) }))
+    .filter((m) => m.content);
+  // 同じ役割が続いたら1つにまとめる
+  const merged = [];
+  for (const m of msgs) {
+    const last = merged[merged.length - 1];
+    if (last && last.role === m.role) last.content = (last.content + '\n' + m.content).slice(0, MAX_CHARS);
+    else merged.push({ ...m });
+  }
+  msgs = merged.slice(-MAX_TURNS * 2);
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return null;
+  return msgs;
+}
+
+// ===== 回数制限(Turso) =====
+// IPそのものは保存せず、日付入りのハッシュにする(日がかわると別の値になり、日をまたいで追跡できない)。
+function jstDate() {
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function clientIp(request) {
+  const xff = request.headers.get('x-forwarded-for');
+  return (xff ? xff.split(',')[0] : request.headers.get('x-real-ip') || 'unknown').trim();
+}
+let tableReady = null;
+function ensureTable() {
+  if (!tableReady) {
+    tableReady = turso.execute(
+      'CREATE TABLE IF NOT EXISTS kobayashi_chat_usage (day TEXT NOT NULL, ip_hash TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (day, ip_hash))'
+    );
+    tableReady.catch(() => { tableReady = null; });
+  }
+  return tableReady;
+}
+export async function countUp(request) {
+  await ensureTable();
+  const day = jstDate();
+  const ipHash = crypto.createHash('sha256').update(`kobayashi-chat|${day}|${clientIp(request)}`).digest('hex').slice(0, 32);
+  const r = await turso.execute({
+    sql: `INSERT INTO kobayashi_chat_usage (day, ip_hash, count) VALUES (?, ?, 1)
+          ON CONFLICT(day, ip_hash) DO UPDATE SET count = count + 1 RETURNING count`,
+    args: [day, ipHash],
+  });
+  // ときどき前日以前の行を消す(数を数えるためだけの行なので残さない)
+  if (Math.random() < 0.05) {
+    turso.execute({ sql: 'DELETE FROM kobayashi_chat_usage WHERE day < ?', args: [day] }).catch(() => {});
+  }
+  return Number(r.rows[0].count);
+}
+
+// ===== 本体 =====
+export default {
+  async fetch(request) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+    if (request.method !== 'POST') return json(request, { error: 'Method Not Allowed' }, 405);
+    const origin = request.headers.get('origin');
+    if (origin && !ALLOWED_ORIGINS.includes(origin)) return json(request, { error: 'Forbidden' }, 403);
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json(request, { error: 'Bad Request' }, 400);
+    }
+    const messages = cleanMessages(body && body.messages);
+    if (!messages) return json(request, { error: 'Bad Request' }, 400);
+
+    try {
+      const n = await countUp(request);
+      if (n > DAILY_LIMIT) return json(request, { error: 'Too Many Requests' }, 429);
+
+      const response = await client.messages.create({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        thinking: { type: 'disabled' }, // 短い案内なので考える時間を取らず、800トークンを回答に使う
+        system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+        messages,
+      });
+      const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+      if (response.stop_reason === 'refusal' || !text) return json(request, { error: 'No answer' }, 500);
+      return json(request, { answer: text });
+    } catch (err) {
+      // 質問内容は出さず、種類だけ記録する
+      console.error('kobayashi-chat failed', err && (err.status || err.name));
+      return json(request, { error: 'Server error' }, 500);
+    }
+  },
+};
