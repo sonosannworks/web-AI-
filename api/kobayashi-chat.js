@@ -57,6 +57,30 @@ ${topics}`;
 }
 const SYSTEM = buildSystem();
 
+// ===== 回答の生成と文字数の調整 =====
+const MAX_ANSWER_CHARS = 300; // 回答の上限(URL・改行も含めて数える)
+const SHORTEN_TARGET = 260; // 書き直しのときの目標(少し余裕を持たせる)
+const MAX_SHORTEN = 2; // 書き直しの最大回数
+const charLen = (s) => [...s].length;
+const SHORTEN_SYSTEM = `あなたは、高齢の方や家族向けの案内文を短く整える係です。渡された案内文を、指定の字数以内(URLも字数に含める)に書き直してください。
+・やさしい日本語のまま、意味を変えないでください。新しい情報は足さないでください。
+・担当窓口の名前と電話番号(いちばん関係する1〜2か所)と、元のページのURL(1つ、そのまま)は必ず残してください。
+・119番の案内や「この案内では分かりません」という説明があれば、必ず残してください。
+・細かい金額や条件は「詳しくは元のページで」とまとめてかまいません。
+・空行、前置き、Markdown記法は使わず、書き直した案内文だけを出力してください。`;
+
+async function generate(system, messages) {
+  const response = await client.messages.create({
+    model: MODEL,
+    max_tokens: MAX_TOKENS,
+    thinking: { type: 'disabled' }, // 短い案内なので考える時間を取らず、800トークンを回答に使う
+    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+    messages,
+  });
+  if (response.stop_reason === 'refusal') return '';
+  return response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+}
+
 // ===== CORS =====
 function corsHeaders(request) {
   const origin = request.headers.get('origin');
@@ -155,15 +179,15 @@ export default {
       const n = await countUp(request);
       if (n > DAILY_LIMIT) return json(request, { error: 'Too Many Requests' }, 429);
 
-      const response = await client.messages.create({
-        model: MODEL,
-        max_tokens: MAX_TOKENS,
-        thinking: { type: 'disabled' }, // 短い案内なので考える時間を取らず、800トークンを回答に使う
-        system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
-        messages,
-      });
-      const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-      if (response.stop_reason === 'refusal' || !text) return json(request, { error: 'No answer' }, 500);
+      let text = await generate(SYSTEM, messages);
+      if (!text) return json(request, { error: 'No answer' }, 500);
+      // 300字を超えたときだけ、短く書き直してもらう(最大2回)。それでも超えたら一番短いものを返す。
+      for (let i = 0; i < MAX_SHORTEN && charLen(text) > MAX_ANSWER_CHARS; i++) {
+        const shorter = await generate(SHORTEN_SYSTEM, [
+          { role: 'user', content: `次の案内文は${charLen(text)}字あります。${SHORTEN_TARGET}字以内に書き直してください。\n\n${text}` },
+        ]);
+        if (shorter && charLen(shorter) < charLen(text)) text = shorter;
+      }
       return json(request, { answer: text });
     } catch (err) {
       // 質問内容は出さず、種類だけ記録する
