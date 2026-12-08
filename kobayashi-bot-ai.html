@@ -78,6 +78,7 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 #send:disabled{opacity:.6;cursor:wait}
 .ai{white-space:pre-wrap;overflow-wrap:anywhere}
 .ai a{overflow-wrap:anywhere}
+.tt{font-size:15px;font-weight:700;color:var(--main);margin-top:12px}
 .wait{color:var(--sub)}
 .fb{font-size:15px;border:1px dashed var(--field);background:#FFFDF5}
 .aibar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;margin:-8px 0 20px}
@@ -293,16 +294,31 @@ function sosBox(q){
   add('bot sos','<h2><span class="nw">命に関わるときは、</span><br><span class="nw">すぐに119番へ</span></h2><p style="margin:0">胸の痛み、息苦しさ、意識がない、呼吸がおかしい、ひどい出血などは、迷わず救急車を呼んでください。</p><a class="c119" href="tel:119">119番に電話する</a><p style="margin:0">自分で病院に行ける程度の急病なら、時間外急病診療電話案内 <a class="tl" href="tel:0984238212">0984-23-8212</a>(平日19〜22時、休日9〜12時)へ。</p>');
   if(has(q,KID))kidBox();
 }
-/* AIの答えを表示:URLだけをリンクにし、ほかは文字として入れる(HTMLとして解釈しない) */
-function aiBubble(text){
-  const d=add('bot ai','');
+/* AIの答えを表示。本文は文字として入れ(HTMLとして解釈しない)、URLだけをリンクにする。
+   窓口・電話番号・元のページは、サーバーが案内データから付けた topics をFAQ版と同じ形で表示する */
+const CITY_URL='https://www.city.kobayashi.lg.jp/';
+function aiBubble(text,topics){
+  const d=add('bot','');
+  const body=document.createElement('div');body.className='ai';
   const re=/https?:\/\/[^\s<>"'()()「」、。]+/g;let i=0,m;
   while((m=re.exec(text))){
-    if(m.index>i)d.appendChild(document.createTextNode(text.slice(i,m.index)));
-    const a=document.createElement('a');a.href=m[0];a.textContent=m[0];a.target='_blank';a.rel='noopener';d.appendChild(a);
+    if(m.index>i)body.appendChild(document.createTextNode(text.slice(i,m.index)));
+    const a=document.createElement('a');a.href=m[0];a.textContent=m[0];a.target='_blank';a.rel='noopener';body.appendChild(a);
     i=m.index+m[0].length;
   }
-  if(i<text.length)d.appendChild(document.createTextNode(text.slice(i)));
+  if(i<text.length)body.appendChild(document.createTextNode(text.slice(i)));
+  d.appendChild(body);
+  const list=(Array.isArray(topics)?topics:[]).filter(t=>t&&typeof t.url==='string'&&t.url.startsWith(CITY_URL)&&Array.isArray(t.contacts));
+  let h='';
+  if(list.length){
+    h=list.map(t=>(list.length>1?`<div class="tt">${esc(t.title)}</div>`:'')+
+      '<div class="tel">'+t.contacts.map(c=>`${esc(c.name)}:<b>${esc(c.tel)}</b>`).join('<br>')+'</div>'+
+      `<div class="src">元のページ:<a href="${esc(t.url)}" target="_blank" rel="noopener">小林市ホームページで確認する</a></div>`).join('');
+  }else{
+    h='<div class="tt">相談の入口</div><p style="margin:4px 0 0;font-size:15px">迷ったときは、高齢の方のことなら<b>地域包括支援センター</b>、障がい・生活のことなら<b>福祉課</b>が相談の入口です。</p>'+telHTML(['hokatsu','choju','fukushi']);
+  }
+  h+='<div class="chk">手続きの前に窓口でご確認ください。</div>';
+  d.insertAdjacentHTML('beforeend',h);
   log.scrollTop=log.scrollHeight;
 }
 function setBusy(b){busy=b;$('#send').disabled=b}
@@ -317,16 +333,16 @@ async function ask(text){
   history.push({role:'user',content:raw.slice(0,500)});
   const wait=add('bot wait','<p style="margin:0">考えています…</p>');
   setBusy(true);
-  let answerText='',limited=false;
+  let answerText='',topics=[],limited=false;
   try{
     const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
     const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-12)}),signal:ctl.signal});
     clearTimeout(tm);
     limited=r.status===429;
-    if(r.ok){const d=await r.json();answerText=typeof d.answer==='string'?d.answer.trim():''}
+    if(r.ok){const d=await r.json();answerText=typeof d.answer==='string'?d.answer.trim():'';topics=Array.isArray(d.topics)?d.topics:[]}
   }catch(e){}
   wait.remove();setBusy(false);
-  if(answerText){history.push({role:'assistant',content:answerText});aiBubble(answerText);return}
+  if(answerText){history.push({role:'assistant',content:answerText});aiBubble(answerText,topics);return}
   history.pop(); /* 答えられなかった質問は会話に残さない */
   add('bot fb','<p style="margin:0">'+(limited?'本日のAI回答の利用回数(1日20回)に達しました。':'')+'AIでの回答ができないため、検索型でご案内します。</p>');
   faqAsk(raw,q);

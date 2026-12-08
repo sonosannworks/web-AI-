@@ -8,10 +8,12 @@ import '../kb/kobayashi-kb.js'; // globalThis.KOBAYASHI_KB を用意する(FAQ�
 
 // ===== 設定 =====
 const MODEL = 'claude-haiku-5-5'; // 使うモデル(ここだけ変えれば切り替わる)
-const MAX_TOKENS = 800;
+const MAX_TOKENS = 600;
 const DAILY_LIMIT = 20; // 同じIPから1日に使える回数
 const MAX_TURNS = 6; // 会話履歴は直近6往復まで
 const MAX_CHARS = 500; // 1メッセージの最大文字数
+const MAX_TOPICS = 2; // 回答に付ける窓口・元ページの項目数
+const BODY_SAFETY_CHARS = 400; // 本文がこれを超えたときだけ、文の区切りで後ろを切る
 const ALLOWED_ORIGINS = ['https://sonosann-webai.net', 'https://web-ai-support.vercel.app'];
 
 const client = new Anthropic(); // APIキーは process.env.ANTHROPIC_API_KEY から読む
@@ -20,87 +22,91 @@ const turso = createClient({
   authToken: process.env.TURSO_AUTH_TOKEN,
 });
 
+const { B, T, KB } = globalThis.KOBAYASHI_KB;
+const KB_BY_ID = new Map(KB.map((e) => [e.id, e]));
+
 // ===== システムプロンプト(KBから作る。毎回同じ内容なのでキャッシュが効く) =====
+// 窓口名・電話番号・URLはAIに書かせず、topics の識別子からサーバーで付けるので、ここには入れない。
 function buildSystem() {
-  const { B, T, KB } = globalThis.KOBAYASHI_KB;
-  const tel = Object.values(T).map(([n, p]) => `- ${n}:${p}`).join('\n');
-  const topics = KB.map((e, i) => [
-    `### ${i + 1}. ${e.t}`,
-    ...e.p.map((x) => `- ${x}`),
-    `担当窓口:${e.tel.map((k) => `${T[k][0]}(${T[k][1]})`).join('/')}`,
-    `元のページ:${B + e.u}`,
-  ].join('\n')).join('\n\n');
+  const topics = KB.map((e) => [`### [${e.id}] ${e.t}`, ...e.p.map((x) => `- ${x}`)].join('\n')).join('\n\n');
+  return `あなたは「こばやし 介護・医療・福祉 案内ボット(AI回答版デモ)」です。宮崎県小林市の介護・医療・福祉について、高齢の方や家族からの相談に答えます。小林市の公式サービスではなく、個人が制作したデモです。
 
-  return `あなたは「こばやし 介護・医療・福祉 案内ボット(AI回答版デモ)」です。宮崎県小林市の介護・医療・福祉について、高齢の方や家族からの質問に答えます。小林市の公式サービスではなく、個人が制作したデモです。
+# 出力の形
+JSONで、answer(本文)と topics(根拠にした案内データの識別子の配列)を返します。
+- answer:相談に合わせた、やさしい日本語の本文。200字程度を目安にします。
+- topics:回答の根拠にした案内データの項目の識別子(例:k3761)を、関係が深い順に最大2つ。画面では、この項目の担当窓口・電話番号・元のページが本文の下に自動で表示されます。
 
-# 答え方のルール
-1. 下の「案内データ」(小林市ホームページの要約)に書かれていることだけをもとに、やさしい日本語で答えてください。むずかしい言葉は言いかえ、短い文で書きます。
-2. 答えには、担当窓口の名前と電話番号、元のページのURLを必ず付けてください。URLは案内データにあるものをそのまま書き、作ったり変えたりしないでください。
-3. 案内データにないことは、推測で答えないでください。「この案内では分かりません」と伝え、高齢の方のことなら地域包括支援センター(小林市地域包括支援センター 0984-25-0707 など、お住まいの地区のセンター)を、それ以外は小林市役所(代表)0984-23-1111 を案内してください。
-4. 病状の判断や診断、受診先の診療科の判断はしないでください。命に関わる可能性(意識がない、息が苦しい、胸の痛み、ひどい出血など)があれば、何よりも先に119番を案内してください。
+# 本文(answer)のルール
+1. 下の「案内データ」(小林市ホームページの要約)に書かれていることだけをもとに答えます。むずかしい言葉は言いかえ、短い文で書きます。
+2. 窓口の名前、電話番号、URLは本文に書きません(画面に自動で表示されるため)。窓口に触れるときは「下の窓口に」「お近くの相談窓口に」のように書きます。ただし119番は書いてかまいません。
+3. 案内データにないことや、小林市の介護・医療・福祉と関係のない質問(雑談、お店、ほかの地域のことなど)には、「この案内では分かりません」という旨を短く書き、topics は空にします。推測で答えません。
+4. 病状の判断や診断、受診先の診療科の判断はしません。命に関わる可能性(意識がない、息が苦しい、胸の痛み、ひどい出血など)があれば、何よりも先に119番を案内します。
 5. 相手の状況がはっきりせず答えが変わるときは、聞き返しを1つだけしてかまいません。
-6. 名前・住所・電話番号などの個人情報は入力しないよう、必要なときにやさしく伝えてください。
-7. 回答全体を300字以内にします。URLだけで約90字使うので、URLを除いた本文は200字以内にしてください。そのために次を守ります。
-   ・要点は質問にいちばん関係する2〜3個だけ。箇条書きは3行まで。
-   ・金額や区分ごとの一覧(要介護度ごとの限度額など)は並べず、「詳しい金額は元のページで」とまとめる。
-   ・窓口は最も関係する1〜2か所だけ。元のページのURLは1つだけ。
-   ・前置きやあいさつ、同じ内容のくり返しは書かない。空行は入れない。
-   見出しや表、Markdown記法(**や#など)は使わないでください。
-8. 金額や日程は変わることがあるので、最後に「手続きの前に窓口でご確認ください」と短く添えてください。
-9. 小林市の介護・医療・福祉と関係のない依頼(雑談、作文、ほかの地域のことなど)には、この案内ではお答えできないことを短く伝えてください。
+6. 名前・住所・電話番号などの個人情報は入力しないよう、必要なときにやさしく伝えます。
+7. 要点は質問にいちばん関係するものにしぼります。箇条書きは「・」で3行まで。金額や区分ごとの一覧は並べず「詳しくは元のページで」とまとめます。前置き、あいさつ、くり返し、空行は入れません。Markdown記法(**や#など)は使いません。
+8. 「手続きの前に窓口でご確認ください」は画面に自動で表示されるので、本文には書きません。
 
-# 窓口一覧
-${tel}
-
-# 案内データ(小林市ホームページ「医療・健康・福祉」の要約、2026年12月7日時点)
+# 案内データ(小林市ホームページ「医療・健康・福祉」の要約、2026年12月7日時点。[ ]内が識別子)
 ${topics}`;
 }
 const SYSTEM = buildSystem();
 
-// ===== 回答の生成と文字数の調整 =====
-const MAX_ANSWER_CHARS = 300; // 回答の上限(URL・改行も含めて数える)
-const SHORTEN_TARGET = 260; // 書き直しのときの目標(少し余裕を持たせる)
-const MAX_SHORTEN = 1; // 書き直しの最大回数(それでも長いときは trimToLimit で行を削る)
-const charLen = (s) => [...s].length;
-const SHORTEN_SYSTEM = `あなたは、高齢の方や家族向けの案内文を短く整える係です。渡された案内文を、次の決まった形に書き直してください。
-1〜3行目:いちばん大事な要点だけ。1行に1文、各50字以内。119番の案内や「この案内では分かりません」という説明があれば、必ず1行目に入れる。
-次の1行:「担当窓口:」に続けて、いちばん関係する窓口の名前と電話番号(1〜2か所まで)。
-最後の1行:「元のページ:」に続けて、元のページのURLを1つ、そのまま。
-ルール:
-・やさしい日本語のまま、意味を変えない。新しい情報は足さない。
-・細かい金額や条件、くり返し、前置き、締めのあいさつは書かない。
-・空行やMarkdown記法は使わず、書き直した案内文だけを出力する。`;
+// AIの出力の形(topics は識別子の一覧から選ばせる)
+const OUTPUT_FORMAT = {
+  type: 'json_schema',
+  schema: {
+    type: 'object',
+    properties: {
+      answer: { type: 'string' },
+      topics: { type: 'array', items: { type: 'string', enum: KB.map((e) => e.id) } },
+    },
+    required: ['answer', 'topics'],
+    additionalProperties: false,
+  },
+};
 
-// 書き直しても300字を超えるときの最後の手段:行単位で削る。
-// 電話番号・URL・119番・「分かりません」を含む行は残し、それ以外の行を後ろから削る(1行目はできるだけ残す)。
-const ESSENTIAL = /https?:\/\/|\d{2,4}-\d{2,4}-\d{3,4}|119|分かりません/;
-export function trimToLimit(text, limit = MAX_ANSWER_CHARS) {
-  // 1行に複数の文があるときは「。」で分けて、文ごとに削れるようにする
-  let lines = text.split('\n').flatMap((l) => l.split(/(?<=。)/)).map((l) => l.trim()).filter(Boolean);
-  const total = () => charLen(lines.join('\n'));
-  for (let i = lines.length - 1; i >= 1 && total() > limit; i--) {
-    if (!ESSENTIAL.test(lines[i])) lines.splice(i, 1);
-  }
-  // まだ長いときは、電話番号だけの行を後ろから削る(URLと119番の行、電話番号の行1つは残す)
-  for (let i = lines.length - 1; i >= 1 && total() > limit; i--) {
-    const l = lines[i];
-    const telOnly = /\d{2,4}-\d{2,4}-\d{3,4}/.test(l) && !/https?:\/\/|119|分かりません/.test(l);
-    const telLines = lines.filter((x) => /\d{2,4}-\d{2,4}-\d{3,4}/.test(x)).length;
-    if (telOnly && telLines > 1) lines.splice(i, 1);
-  }
-  if (total() > limit && lines.length > 1 && !ESSENTIAL.test(lines[0])) lines.shift();
-  return lines.join('\n');
+// ===== 回答の組み立て =====
+const charLen = (s) => [...s].length;
+
+// AIの出力を読む。JSONとして読めなければ、全体を本文として使い、topics は空にする。
+export function parseOutput(raw) {
+  try {
+    const j = JSON.parse(raw);
+    if (j && typeof j.answer === 'string') return { answer: j.answer.trim(), topics: Array.isArray(j.topics) ? j.topics : [] };
+  } catch {}
+  return { answer: String(raw || '').trim(), topics: [] };
 }
 
-async function generate(system, messages) {
+// 本文が長すぎるときの安全策:400字を超えたら、文の区切り(。や改行)で後ろを切る。
+export function trimBody(text, limit = BODY_SAFETY_CHARS) {
+  if (charLen(text) <= limit) return text;
+  const head = [...text].slice(0, limit).join('');
+  const cut = Math.max(head.lastIndexOf('。'), head.lastIndexOf('\n'));
+  return cut > 0 ? head.slice(0, cut + 1).trim() : head + '…';
+}
+
+// topics の識別子から、見出し・担当窓口と電話番号・元ページのURLを取り出す(存在しない識別子は無視)
+export function topicInfo(ids) {
+  const seen = new Set();
+  return (Array.isArray(ids) ? ids : [])
+    .filter((id) => typeof id === 'string' && KB_BY_ID.has(id) && !seen.has(id) && seen.add(id))
+    .slice(0, MAX_TOPICS)
+    .map((id) => {
+      const e = KB_BY_ID.get(id);
+      return { id, title: e.t, contacts: e.tel.map((k) => ({ name: T[k][0], tel: T[k][1] })), url: B + e.u };
+    });
+}
+
+async function generate(messages) {
   const response = await client.messages.create({
     model: MODEL,
     max_tokens: MAX_TOKENS,
-    thinking: { type: 'disabled' }, // 短い案内なので考える時間を取らず、800トークンを回答に使う
-    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+    thinking: { type: 'disabled' }, // 短い案内なので考える時間を取らない
+    system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+    output_config: { format: OUTPUT_FORMAT },
     messages,
   });
-  if (response.stop_reason === 'refusal') return '';
+  if (response.stop_reason === 'refusal') return null;
   return response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
 }
 
@@ -202,17 +208,11 @@ export default {
       const n = await countUp(request);
       if (n > DAILY_LIMIT) return json(request, { error: 'Too Many Requests' }, 429);
 
-      let text = await generate(SYSTEM, messages);
-      if (!text) return json(request, { error: 'No answer' }, 500);
-      // 300字を超えたときだけ、決まった形で短く書き直してもらう。それでも超えたら行を削る。
-      for (let i = 0; i < MAX_SHORTEN && charLen(text) > MAX_ANSWER_CHARS; i++) {
-        const shorter = await generate(SHORTEN_SYSTEM, [
-          { role: 'user', content: `次の案内文を${SHORTEN_TARGET}字以内に書き直してください。\n\n${text}` },
-        ]);
-        if (shorter && charLen(shorter) < charLen(text)) text = shorter;
-      }
-      if (charLen(text) > MAX_ANSWER_CHARS) text = trimToLimit(text);
-      return json(request, { answer: text });
+      const raw = await generate(messages);
+      const out = raw ? parseOutput(raw) : null;
+      if (!out || !out.answer) return json(request, { error: 'No answer' }, 500);
+      // answer:本文 / topics:窓口・電話番号・元ページ(案内データから付ける)
+      return json(request, { answer: trimBody(out.answer), topics: topicInfo(out.topics) });
     } catch (err) {
       // 質問内容は出さず、種類だけ記録する
       console.error('kobayashi-chat failed', err && (err.status || err.name));

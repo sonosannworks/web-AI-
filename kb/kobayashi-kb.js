@@ -150,5 +150,7 @@ const CATS=[
  {id:'shogai',n:'障がい福祉',d:'手帳・医療費・手当'},
  {id:'seikatsu',n:'生活の困りごと',d:'生活保護・民生委員'}
 ];
+/* 各項目の識別子(AI回答版で使う):元ページURLの番号から作る。例 .../3761.html → k3761 */
+KB.forEach(e=>{e.id='k'+e.u.match(/(\d+)\.html$/)[1]});
 g.KOBAYASHI_KB={B,T,HK,KB,CATS};
 })(typeof window!=='undefined'?window:globalThis);
