@@ -74,6 +74,8 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 #q:focus{outline:none;border-color:var(--main)}
 #send{font:inherit;font-weight:700;min-width:84px;min-height:50px;border:0;border-radius:12px;background:var(--acc);color:var(--acc-ink);cursor:pointer}
 #send:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.aibar{display:flex;justify-content:flex-end;margin:-8px 0 20px}
+.aibar a{font-weight:700;white-space:nowrap}
 </style>
 <main class="wrap">
   <section class="chat" aria-label="チャット">
@@ -84,6 +86,9 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
       <button id="send" type="submit">送信</button>
     </form>
   </section>
+  <div class="aibar">
+    <a href="kobayashi-bot-ai.html">AIに相談する(デモ)はこちら</a>
+  </div>
 
 <style>
 .band{padding:8px 0 28px}
