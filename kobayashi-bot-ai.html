@@ -23,6 +23,7 @@ a{color:var(--main)}
 .wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="kobayashi-bot-menu.css">
 </head>
 <body>
 
@@ -38,6 +39,7 @@ header p{margin:6px 0 0;font-size:15px;opacity:.9}
   <h1>こばやし 介護・医療・福祉 案内ボット <span class="ai-badge">AI回答版(デモ)</span></h1>
   <p>小林市ホームページ「医療・健康・福祉」の情報をもとに、AIが窓口と手続きをご案内します。</p>
 </div></header>
+<script src="kobayashi-bot-menu.js" data-switch-label="検索で探す" data-switch-href="kobayashi-bot.html"></script>
 
 <style>
 .chat{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:20px 0;display:flex;flex-direction:column;height:min(72vh,640px);box-shadow:0 6px 24px #8A5A0014}
@@ -289,6 +291,7 @@ function iryoChips(city,symptom){
 const API_URL='https://web-ai-support.vercel.app/api/kobayashi-chat'; /* AIを呼ぶ先(ここだけ変えれば切り替わる) */
 const history=[]; /* AIとの会話(この画面の中だけで持つ。保存しない) */
 let busy=false;
+let chatGen=0; /* 「最初の画面に戻る」で増やす。戻す前に送った質問の答えは表示しない */
 const sosHit=q=>SOS.some(w=>q.includes(norm(w)));
 function sosBox(q){
   add('bot sos','<h2><span class="nw">命に関わるときは、</span><br><span class="nw">すぐに119番へ</span></h2><p style="margin:0">胸の痛み、息苦しさ、意識がない、呼吸がおかしい、ひどい出血などは、迷わず救急車を呼んでください。</p><a class="c119" href="tel:119">119番に電話する</a><p style="margin:0">自分で病院に行ける程度の急病なら、時間外急病診療電話案内 <a class="tl" href="tel:0984238212">0984-23-8212</a>(平日19〜22時、休日9〜12時)へ。</p>');
@@ -333,6 +336,7 @@ async function ask(text){
   history.push({role:'user',content:raw.slice(0,500)});
   const wait=add('bot wait','<p style="margin:0">考えています…</p>');
   setBusy(true);
+  const gen=chatGen;
   let answerText='',topics=[],limited=false;
   try{
     const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
@@ -341,7 +345,9 @@ async function ask(text){
     limited=r.status===429;
     if(r.ok){const d=await r.json();answerText=typeof d.answer==='string'?d.answer.trim():'';topics=Array.isArray(d.topics)?d.topics:[]}
   }catch(e){}
-  wait.remove();setBusy(false);
+  wait.remove();
+  if(gen!==chatGen)return; /* 戻す前の質問の答えは表示しない */
+  setBusy(false);
   if(answerText){history.push({role:'assistant',content:answerText});aiBubble(answerText,topics);return}
   history.pop(); /* 答えられなかった質問は会話に残さない */
   add('bot fb','<p style="margin:0">'+(limited?'本日のAI回答の利用回数(1日20回)に達しました。':'')+'AIでの回答ができないため、検索型でご案内します。</p>');
@@ -376,7 +382,10 @@ $('#cats').addEventListener('click',ev=>{const b=ev.target.closest('.cat');if(b)
 const CT=[['choju','介護保険・高齢者福祉・認知症'],['hokatsu','高齢者と家族の総合相談(小林地区)'],['seibu','高齢者と家族の総合相談(西部)'],['nojiri','高齢者と家族の総合相談(野尻)'],['miho','須木地区の相談'],['fukushi','障がい福祉・生活保護・民生委員'],['hoken','国民健康保険・後期高齢者医療'],['kenko','予防接種・健診・救急医療体制'],['kyubyo','夜間・休日の受診先案内'],['daihyo','どこに聞けばよいか迷ったら']];
 $('#contacts').innerHTML=CT.map(([k,d])=>`<tr><td>${esc(T[k][0])}</td><td>${esc(d)}</td><td class="n">${esc(T[k][1])}</td></tr>`).join('');
 
-add('bot','<h2>こんにちは</h2><p style="margin:0">小林市の介護・医療・福祉について、知りたいことを入力してください。「親の介護保険を申請したい」「夜に熱が出た」のような普段の言葉で大丈夫です。AIが市ホームページの情報をもとにお答えします。お名前・住所・電話番号などは入力しないでください。</p>'+chips(['医療機関をさがす','介護保険の申請はどこ?','ひとり暮らしの親が心配','認知症の家族との接し方','おむつ代は控除になる?','夜間に具合が悪くなった']));
+function greet(){add('bot','<h2>こんにちは</h2><p style="margin:0">小林市の介護・医療・福祉について、知りたいことを入力してください。「親の介護保険を申請したい」「夜に熱が出た」のような普段の言葉で大丈夫です。AIが市ホームページの情報をもとにお答えします。お名前・住所・電話番号などは入力しないでください。</p>'+chips(['医療機関をさがす','介護保険の申請はどこ?','ひとり暮らしの親が心配','認知症の家族との接し方','おむつ代は控除になる?','夜間に具合が悪くなった']))}
+greet();
+/* ヘッダーメニューの「最初の画面に戻る」:会話とAIに送る履歴を消して最初のあいさつに戻す(APIは呼ばない) */
+window.resetBotChat=()=>{chatGen++;history.length=0;setBusy(false);log.innerHTML='';$('#q').value='';greet()};
 }
 </script>
 </body>

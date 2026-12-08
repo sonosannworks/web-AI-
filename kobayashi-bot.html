@@ -23,6 +23,7 @@ a{color:var(--main)}
 .wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="kobayashi-bot-menu.css">
 </head>
 <body>
 
@@ -37,6 +38,7 @@ header p{margin:6px 0 0;font-size:15px;opacity:.9}
   <h1>こばやし 介護・医療・福祉 案内ボット</h1>
   <p>小林市ホームページ「医療・健康・福祉」の情報をもとに、窓口と手続きをご案内します。</p>
 </div></header>
+<script src="kobayashi-bot-menu.js" data-switch-label="AIに相談する(デモ)" data-switch-href="kobayashi-bot-ai.html"></script>
 
 <style>
 .chat{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:20px 0;display:flex;flex-direction:column;height:min(72vh,640px);box-shadow:0 6px 24px #8A5A0014}
@@ -314,7 +316,10 @@ $('#cats').addEventListener('click',ev=>{const b=ev.target.closest('.cat');if(b)
 const CT=[['choju','介護保険・高齢者福祉・認知症'],['hokatsu','高齢者と家族の総合相談(小林地区)'],['seibu','高齢者と家族の総合相談(西部)'],['nojiri','高齢者と家族の総合相談(野尻)'],['miho','須木地区の相談'],['fukushi','障がい福祉・生活保護・民生委員'],['hoken','国民健康保険・後期高齢者医療'],['kenko','予防接種・健診・救急医療体制'],['kyubyo','夜間・休日の受診先案内'],['daihyo','どこに聞けばよいか迷ったら']];
 $('#contacts').innerHTML=CT.map(([k,d])=>`<tr><td>${esc(T[k][0])}</td><td>${esc(d)}</td><td class="n">${esc(T[k][1])}</td></tr>`).join('');
 
-add('bot','<h2>こんにちは</h2><p style="margin:0">小林市の介護・医療・福祉について、知りたいことを入力してください。「親の介護保険を申請したい」「夜に熱が出た」のような普段の言葉で大丈夫です。</p>'+chips(['医療機関をさがす','介護保険の申請はどこ?','ひとり暮らしの親が心配','認知症の家族との接し方','おむつ代は控除になる?','夜間に具合が悪くなった']));
+function greet(){add('bot','<h2>こんにちは</h2><p style="margin:0">小林市の介護・医療・福祉について、知りたいことを入力してください。「親の介護保険を申請したい」「夜に熱が出た」のような普段の言葉で大丈夫です。</p>'+chips(['医療機関をさがす','介護保険の申請はどこ?','ひとり暮らしの親が心配','認知症の家族との接し方','おむつ代は控除になる?','夜間に具合が悪くなった']))}
+greet();
+/* ヘッダーメニューの「最初の画面に戻る」:会話を消して最初のあいさつに戻す */
+window.resetBotChat=()=>{log.innerHTML='';$('#q').value='';greet()};
 }
 </script>
 </body>

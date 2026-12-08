@@ -1,0 +1,14 @@
+/* 案内ボット(FAQ版・AI回答版)共通のヘッダーメニュー */
+header .wrap.bm-has{position:relative;padding-right:calc(max(4vw,14px) + 54px)}
+.bm-btn{position:absolute;top:-10px;right:max(4vw,14px);width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:transparent;color:var(--head-ink);cursor:pointer}
+.bm-btn:hover,.bm-btn[aria-expanded="true"]{background:#FFFFFF80}
+.bm-btn:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.bm-btn svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;fill:none}
+.bm-menu{position:absolute;top:42px;right:max(4vw,14px);z-index:100;width:min(320px,calc(100vw - 28px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px #8A5A0026;padding:6px 0}
+.bm-menu[hidden]{display:none}
+.bm-item{display:flex;align-items:center;width:100%;min-height:48px;padding:10px 18px;border:0;background:none;font:inherit;font-size:16px;font-weight:700;line-height:1.4;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
+.bm-item:hover,.bm-item:focus-visible{background:var(--bot);color:var(--main);outline:none}
+.bm-item:focus-visible{box-shadow:inset 0 0 0 2px var(--main)}
+.bm-sep{margin:6px 0;border:0;border-top:1px solid var(--line)}
+.bm-about{font-size:13px;font-weight:400;color:var(--sub)}
+.bm-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
