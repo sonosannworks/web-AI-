@@ -60,14 +60,37 @@ const SYSTEM = buildSystem();
 // ===== 回答の生成と文字数の調整 =====
 const MAX_ANSWER_CHARS = 300; // 回答の上限(URL・改行も含めて数える)
 const SHORTEN_TARGET = 260; // 書き直しのときの目標(少し余裕を持たせる)
-const MAX_SHORTEN = 2; // 書き直しの最大回数
+const MAX_SHORTEN = 1; // 書き直しの最大回数(それでも長いときは trimToLimit で行を削る)
 const charLen = (s) => [...s].length;
-const SHORTEN_SYSTEM = `あなたは、高齢の方や家族向けの案内文を短く整える係です。渡された案内文を、指定の字数以内(URLも字数に含める)に書き直してください。
-・やさしい日本語のまま、意味を変えないでください。新しい情報は足さないでください。
-・担当窓口の名前と電話番号(いちばん関係する1〜2か所)と、元のページのURL(1つ、そのまま)は必ず残してください。
-・119番の案内や「この案内では分かりません」という説明があれば、必ず残してください。
-・細かい金額や条件は「詳しくは元のページで」とまとめてかまいません。
-・空行、前置き、Markdown記法は使わず、書き直した案内文だけを出力してください。`;
+const SHORTEN_SYSTEM = `あなたは、高齢の方や家族向けの案内文を短く整える係です。渡された案内文を、次の決まった形に書き直してください。
+1〜3行目:いちばん大事な要点だけ。1行に1文、各50字以内。119番の案内や「この案内では分かりません」という説明があれば、必ず1行目に入れる。
+次の1行:「担当窓口:」に続けて、いちばん関係する窓口の名前と電話番号(1〜2か所まで)。
+最後の1行:「元のページ:」に続けて、元のページのURLを1つ、そのまま。
+ルール:
+・やさしい日本語のまま、意味を変えない。新しい情報は足さない。
+・細かい金額や条件、くり返し、前置き、締めのあいさつは書かない。
+・空行やMarkdown記法は使わず、書き直した案内文だけを出力する。`;
+
+// 書き直しても300字を超えるときの最後の手段:行単位で削る。
+// 電話番号・URL・119番・「分かりません」を含む行は残し、それ以外の行を後ろから削る(1行目はできるだけ残す)。
+const ESSENTIAL = /https?:\/\/|\d{2,4}-\d{2,4}-\d{3,4}|119|分かりません/;
+export function trimToLimit(text, limit = MAX_ANSWER_CHARS) {
+  // 1行に複数の文があるときは「。」で分けて、文ごとに削れるようにする
+  let lines = text.split('\n').flatMap((l) => l.split(/(?<=。)/)).map((l) => l.trim()).filter(Boolean);
+  const total = () => charLen(lines.join('\n'));
+  for (let i = lines.length - 1; i >= 1 && total() > limit; i--) {
+    if (!ESSENTIAL.test(lines[i])) lines.splice(i, 1);
+  }
+  // まだ長いときは、電話番号だけの行を後ろから削る(URLと119番の行、電話番号の行1つは残す)
+  for (let i = lines.length - 1; i >= 1 && total() > limit; i--) {
+    const l = lines[i];
+    const telOnly = /\d{2,4}-\d{2,4}-\d{3,4}/.test(l) && !/https?:\/\/|119|分かりません/.test(l);
+    const telLines = lines.filter((x) => /\d{2,4}-\d{2,4}-\d{3,4}/.test(x)).length;
+    if (telOnly && telLines > 1) lines.splice(i, 1);
+  }
+  if (total() > limit && lines.length > 1 && !ESSENTIAL.test(lines[0])) lines.shift();
+  return lines.join('\n');
+}
 
 async function generate(system, messages) {
   const response = await client.messages.create({
@@ -181,13 +204,14 @@ export default {
 
       let text = await generate(SYSTEM, messages);
       if (!text) return json(request, { error: 'No answer' }, 500);
-      // 300字を超えたときだけ、短く書き直してもらう(最大2回)。それでも超えたら一番短いものを返す。
+      // 300字を超えたときだけ、決まった形で短く書き直してもらう。それでも超えたら行を削る。
       for (let i = 0; i < MAX_SHORTEN && charLen(text) > MAX_ANSWER_CHARS; i++) {
         const shorter = await generate(SHORTEN_SYSTEM, [
-          { role: 'user', content: `次の案内文は${charLen(text)}字あります。${SHORTEN_TARGET}字以内に書き直してください。\n\n${text}` },
+          { role: 'user', content: `次の案内文を${SHORTEN_TARGET}字以内に書き直してください。\n\n${text}` },
         ]);
         if (shorter && charLen(shorter) < charLen(text)) text = shorter;
       }
+      if (charLen(text) > MAX_ANSWER_CHARS) text = trimToLimit(text);
       return json(request, { answer: text });
     } catch (err) {
       // 質問内容は出さず、種類だけ記録する
