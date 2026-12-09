@@ -1,5 +1,16 @@
 # 先着50名 無料配布(gift)の設定手順
 
+## 2026/12 追加: 4種類(居宅・施設・グループホーム・予防)に拡大
+- 先着は「受け取った人数」で50名のまま(キャンペーン名 cm-skill-2026-11 を継続。すでに受け取った人も50に含む)
+- 受け取った人は4種類すべてダウンロードできる(必要なものだけ保存)。受け取り済みの人も、もう一度LINEログインすれば追加分を受け取れる
+- やること(この順番で):
+  1. Tursoで `db/gift_claims_add_items.sql` を1回実行(列を3つ追加)
+  2. Vercel Blob(非公開ストア)の `gift/` に3つのZIPを追加
+     - `gift/facility-careplan-from-certification.zip` … 施設ケアプラン(特養・老健)Skill
+     - `gift/grouphome-careplan-from-certification.zip` … グループホーム計画書Skill
+     - `gift/care-certification-to-yobou-plan.zip` … 介護予防プランSkill
+  3. コミット・プッシュ → gift.html で5つのダウンロードを確認
+
 配布ページ: https://web-ai-support.vercel.app/gift.html
 
 ## しくみ
@@ -58,7 +69,7 @@ DELETE FROM gift_claims WHERE campaign = 'cm-skill-2026-11' AND display_name = '
 
 ## 受け取った人を見る
 ```
-SELECT display_name, datetime(claimed_at, 'unixepoch', '+9 hours') AS 受取日時, dl_kadai, dl_careplan
+SELECT display_name, datetime(claimed_at, 'unixepoch', '+9 hours') AS 受取日時, dl_kadai, dl_careplan, dl_shisetsu, dl_gh, dl_yobou
 FROM gift_claims WHERE campaign = 'cm-skill-2026-11' ORDER BY claimed_at;
 ```
 

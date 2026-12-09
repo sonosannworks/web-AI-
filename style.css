@@ -218,6 +218,7 @@ section{padding:96px 0;}
   letter-spacing:.03em;
 }
 .hero-badge-main{font-size:12px;font-weight:700;line-height:1.4;}
+.hero-badge-sub{font-size:10px;font-weight:700;line-height:1.2;letter-spacing:-.01em;}
 .hero-badge-cta{
   font-size:12px;font-weight:800;line-height:1.2;
   text-decoration:underline;text-underline-offset:2px;
@@ -489,6 +490,7 @@ button.service-cta{border:1px solid rgba(27,43,38,.08);font:inherit;font-weight:
   .hero-badge{width:132px;height:132px;left:16px;bottom:16px;gap:2px;}
   .hero-badge-tag{font-size:9.5px;padding:1px 8px;}
   .hero-badge-main{font-size:10.5px;}
+  .hero-badge-sub{font-size:9px;}
   .hero-badge-cta{font-size:10px;}
   .hero-inner{padding-top:32px;}
 }

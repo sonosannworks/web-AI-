@@ -8,9 +8,17 @@ export const CAPACITY = Number(process.env.GIFT_CAPACITY || 50); // 先着人数
 export const MAX_DOWNLOADS_PER_ITEM = 3; // 同じ人が同じZIPを落とせる回数(失敗時の再ダウンロード用)
 
 // 配布物: item名 → Vercel Blob(private)上のパス
+// 1人が受け取れば、どの種類でもダウンロードできる(先着は人数で数える)
 export const ITEMS = {
+  // 居宅(2点)
   kadai: { pathname: 'gift/kadai-seiri-souhyo.zip', column: 'dl_kadai' },
   careplan: { pathname: 'gift/care-assessment-to-careplan.zip', column: 'dl_careplan' },
+  // 施設(特養・老健)
+  shisetsu: { pathname: 'gift/facility-careplan-from-certification.zip', column: 'dl_shisetsu' },
+  // グループホーム
+  gh: { pathname: 'gift/grouphome-careplan-from-certification.zip', column: 'dl_gh' },
+  // 介護予防(要支援1・2)
+  yobou: { pathname: 'gift/care-certification-to-yobou-plan.zip', column: 'dl_yobou' },
 };
 
 export const PAGE_URL = '/gift.html';

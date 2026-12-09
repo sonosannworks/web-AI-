@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>先着50名様 無料配布｜ケアマネ向けAI Skill｜sonosann Web&AIサポート</title>
+<title>先着50名様 無料配布｜ケアマネ向けAI Skill 4種類｜sonosann Web&AIサポート</title>
 <script>
   // 配布の仕組みは web-ai-support.vercel.app 側で動くため、別ドメインで開かれたら転送する
   if (location.hostname !== 'web-ai-support.vercel.app' && location.hostname !== 'localhost') {
@@ -48,6 +48,10 @@
   .msg.warn{background:var(--orange-light)}
   .dl-item{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
   .dl-item h3{margin:0 0 10px;font-size:1rem}
+  .group{margin:0 0 22px}
+  .group-title{display:flex;align-items:center;gap:8px;font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:1.1rem;color:var(--green-900);margin:0 0 10px}
+  .group-title span{font-family:"Noto Sans JP",sans-serif;font-size:.78rem;font-weight:700;background:var(--pink-light);color:#C2416B;border-radius:999px;padding:2px 10px}
+  .free-all{background:var(--pink-light);border-radius:14px;padding:12px 16px;font-size:.92rem;font-weight:700;color:#C2416B;margin:0 0 16px;text-align:center}
   footer{text-align:center;font-size:.8rem;color:var(--ink-mute);margin-top:24px}
   [hidden]{display:none!important}
 </style>
@@ -57,23 +61,26 @@
   <div class="brand">sonosann Web&amp;AIサポート</div>
   <div class="card">
     <span class="badge">先着50名様 無料配布</span>
-    <h1>ケアマネ業務のAI Skill<br>2点セットをプレゼント</h1>
-    <p class="lead">動画でご紹介した「課題整理総括表」と「ケアプラン第1・2表」を作るAI用Skillです。製品版と同じSkillをお届けします。</p>
+    <h1>ケアマネ業務のAI Skill<br>4種類をプレゼント</h1>
+    <p class="lead">居宅・施設・グループホーム・介護予防のプラン作成を手伝うAI用Skillです（Claude・ChatGPT・Gemini対応）。製品版と同じSkillをお届けします。</p>
 
     <div id="message" class="msg" hidden></div>
 
     <!-- 受け取り前 -->
     <section id="view-start">
       <div class="remain" id="remain" hidden>残り <strong id="remain-num">--</strong> 名</div>
+      <p class="free-all">🎁 お申し込みいただいた方は、4種類すべて受け取れます</p>
       <ul class="items">
-        <li><b>① 課題整理総括表 Skill</b><br>認定情報から24項目の評価の下書きを作成</li>
-        <li><b>② ケアプラン第1・2表 Skill</b><br>アセスメントと意向からケアプラン原案の下書きを作成</li>
+        <li><b>居宅（2点）</b><br>課題整理総括表 Skill ／ ケアプラン第1・2表 Skill<br>認定情報から24項目の評価、アセスメントと意向からケアプラン原案の下書きを作成</li>
+        <li><b>施設（特養・老健）</b><br>施設サービス計画書 第1・2表 Skill<br>認定調査票・主治医意見書から、入所時の施設ケアプランの下書きを作成</li>
+        <li><b>グループホーム</b><br>認知症対応型共同生活介護計画書 Skill<br>認定調査票・主治医意見書から、入居時の計画書(1)(2)の下書きを作成</li>
+        <li><b>介護予防（要支援1・2）</b><br>介護予防サービス・支援計画書 Skill<br>認定調査票・主治医意見書から、予防プランと評価表の下書きを作成</li>
       </ul>
       <p class="pc">💻 <b>パソコンで開くのがおすすめです。</b>ZIPファイルをパソコンに保存して、AIに設定して使います。</p>
       <ol class="steps">
         <li>下のボタンからLINEでログイン</li>
         <li>「sonosann Web&amp;AIサポート」を友だち追加（受け取りの条件です）</li>
-        <li>ダウンロードボタンからZIPを保存</li>
+        <li>必要な種類のダウンロードボタンからZIPを保存（何種類でもOK）</li>
       </ol>
       <a class="btn btn-line" id="login-btn" href="/api/gift-login">LINEでログインして受け取る</a>
       <p class="note">お一人様1回限りです。LINEのプロフィール情報は受け取り確認のためだけに使います。</p>
@@ -81,15 +88,42 @@
 
     <!-- 受け取り後 -->
     <section id="view-download" hidden>
-      <div class="dl-item">
-        <h3>① 課題整理総括表 Skill</h3>
-        <a class="btn btn-dl" id="dl-kadai" href="/api/gift-download?item=kadai">ダウンロード</a>
-        <p class="note" id="dl-kadai-note"></p>
+      <div class="group">
+        <h2 class="group-title">居宅 <span>2点</span></h2>
+        <div class="dl-item">
+          <h3>① 課題整理総括表 Skill</h3>
+          <a class="btn btn-dl" id="dl-kadai" href="/api/gift-download?item=kadai">ダウンロード</a>
+          <p class="note" id="dl-kadai-note"></p>
+        </div>
+        <div class="dl-item">
+          <h3>② ケアプラン第1・2表 Skill</h3>
+          <a class="btn btn-dl" id="dl-careplan" href="/api/gift-download?item=careplan">ダウンロード</a>
+          <p class="note" id="dl-careplan-note"></p>
+        </div>
       </div>
-      <div class="dl-item">
-        <h3>② ケアプラン第1・2表 Skill</h3>
-        <a class="btn btn-dl" id="dl-careplan" href="/api/gift-download?item=careplan">ダウンロード</a>
-        <p class="note" id="dl-careplan-note"></p>
+      <div class="group">
+        <h2 class="group-title">施設 <span>特養・老健</span></h2>
+        <div class="dl-item">
+          <h3>施設サービス計画書 第1・2表 Skill</h3>
+          <a class="btn btn-dl" id="dl-shisetsu" href="/api/gift-download?item=shisetsu">ダウンロード</a>
+          <p class="note" id="dl-shisetsu-note"></p>
+        </div>
+      </div>
+      <div class="group">
+        <h2 class="group-title">グループホーム</h2>
+        <div class="dl-item">
+          <h3>認知症対応型共同生活介護計画書 Skill</h3>
+          <a class="btn btn-dl" id="dl-gh" href="/api/gift-download?item=gh">ダウンロード</a>
+          <p class="note" id="dl-gh-note"></p>
+        </div>
+      </div>
+      <div class="group">
+        <h2 class="group-title">介護予防 <span>要支援1・2</span></h2>
+        <div class="dl-item">
+          <h3>介護予防サービス・支援計画書 Skill</h3>
+          <a class="btn btn-dl" id="dl-yobou" href="/api/gift-download?item=yobou">ダウンロード</a>
+          <p class="note" id="dl-yobou-note"></p>
+        </div>
       </div>
       <p class="note">※ このページは30分有効です。時間が過ぎたら、もう一度LINEでログインすると再表示されます。<br>
       ※ 個人情報(氏名・住所など)は必ず伏せてからAIに渡してください。設定方法は動画と同梱の説明書をご覧ください。</p>
@@ -125,9 +159,9 @@
     document.getElementById('view-start').hidden = true;
     document.getElementById('view-download').hidden = false;
     if (status === 'ok' || !messages[status]) {
-      show(`${data.me.name ? data.me.name + ' さん、' : ''}お申し込みありがとうございます！<br>下のボタンから2つのZIPを保存してください。`, 'ok');
+      show(`${data.me.name ? data.me.name + ' さん、' : ''}お申し込みありがとうございます！<br>お使いになる種類のZIPを保存してください（何種類でも受け取れます）。`, 'ok');
     }
-    for (const key of ['kadai', 'careplan']) {
+    for (const key of ['kadai', 'careplan', 'shisetsu', 'gh', 'yobou']) {
       const left = data.maxDownloads - data.me[key];
       document.getElementById(`dl-${key}-note`).textContent =
         left > 0 ? `あと${left}回ダウンロードできます` : 'ダウンロード回数の上限に達しました';
