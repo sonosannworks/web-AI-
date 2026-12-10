@@ -146,7 +146,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px}
   医療機関さがし:厚生労働省 医療情報ネットのデータを<a href="https://support-navi-kobayashi.vercel.app/iryo-search.html">医療機関検索ページ</a>から読み込んで表示しています。症状から病名や診療科を判断することはしません。
 </div></footer>
 
-<script src="kb/kobayashi-kb.js"></script>
+<script src="kb/kobayashi-kb.js?v=20261211"></script>
 <script>
 {
 const {B,T,HK,KB,CATS}=window.KOBAYASHI_KB;
@@ -335,15 +335,18 @@ function aiBubble(text,topics){
   d.appendChild(body);
   /* 区分つきの案内(相続・財産・身寄り)は、この画面が読み込んだ案内データ(KB)から ①〜⑤ をそのまま表示する */
   const secOf=t=>{const e=t&&KB.find(x=>x.id===t.id);return e&&e.s?e:null};
-  const list=(Array.isArray(topics)?topics:[]).filter(t=>t&&(secOf(t)||(typeof t.url==='string'&&t.url.startsWith(CITY_URL)&&Array.isArray(t.contacts))));
+  /* 窓口(contacts)がある項目は必ず表示する(本文と窓口欄をずらさない)。元のページへのリンクは小林市のURLのときだけ付ける */
+  const list=(Array.isArray(topics)?topics:[]).filter(t=>t&&(secOf(t)||(Array.isArray(t.contacts)&&t.contacts.length)));
   let h='';
   if(list.length){
     h=list.map(t=>{
       const head=list.length>1?`<div class="tt">${esc(t.title)}</div>`:'';
       const e=secOf(t);if(e)return head+secHTML(e,true); /* 本文はAIが書くので冒頭の一文は省く */
       const k=KB.find(x=>x.id===t.id);
+      const city=typeof t.url==='string'&&t.url.startsWith(CITY_URL);
       return head+'<div class="tel">'+t.contacts.map(c=>`${esc(c.name)}:<b>${esc(c.tel)}</b>`).join('<br>')+'</div>'+
-      `<div class="src">元のページ:<a href="${esc(t.url)}" target="_blank" rel="noopener">小林市ホームページで確認する</a></div>`+(k?xsHTML(k):'');
+      (city?`<div class="src">元のページ:<a href="${esc(t.url)}" target="_blank" rel="noopener">小林市ホームページで確認する</a></div>`:'')+(k?xsHTML(k):'')+
+      (!k&&typeof t.fix==='string'?`<div class="chk">${esc(t.fix)}</div>`:'');
     }).join('');
   }else{
     h='<div class="tt">相談の入口</div><p style="margin:4px 0 0;font-size:15px">迷ったときは、高齢の方のことなら<b>地域包括支援センター</b>、障がい・生活のことなら<b>福祉課</b>が相談の入口です。</p>'+telHTML(['hokatsu','choju','fukushi']);

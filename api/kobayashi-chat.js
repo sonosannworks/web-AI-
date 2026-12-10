@@ -34,7 +34,7 @@ function buildSystem() {
 # 出力の形
 JSONで、answer(本文)と topics(根拠にした案内データの識別子の配列)を返します。
 - answer:相談に合わせた、やさしい日本語の本文。200字程度を目安にします。
-- topics:回答の根拠にした案内データの項目の識別子(例:k3761)を、関係が深い順に最大2つ。画面では、この項目の担当窓口・電話番号・元のページが本文の下に自動で表示されます。
+- topics:回答の根拠にした案内データの項目の識別子(例:k3761)を、関係が深い順に最大2つ。画面では、この項目の担当窓口・電話番号・元のページが本文の下に自動で表示されます。案内データをもとに答えたときは、topics を必ず1つ以上入れます。topics を空にするのは、ルール3(案内データにない質問)のときだけです。
 
 # 本文(answer)のルール
 1. 下の「案内データ」(小林市ホームページの要約)に書かれていることだけをもとに答えます。むずかしい言葉は言いかえ、短い文で書きます。
@@ -99,8 +99,27 @@ export function topicInfo(ids) {
     .map((id) => {
       const e = KB_BY_ID.get(id);
       // 元ページ(u)のない項目(区分つきの案内)は url を空にする。画面はこの項目を識別子から案内データで表示する
-      return { id, title: e.t, contacts: e.tel.map((k) => ({ name: T[k][0], tel: T[k][1] })), url: e.u ? B + e.u : '' };
+      // fix:回答の下に必ず出す一文(画面の案内データが古いときも、窓口と一緒に出せるようにサーバーからも渡す)
+      return { id, title: e.t, contacts: e.tel.map((k) => ({ name: T[k][0], tel: T[k][1] })), url: e.u ? B + e.u : '', ...(e.fix ? { fix: e.fix } : {}) };
     });
+}
+
+// ===== AIが topics を空で返したときの補い =====
+// FAQ版と同じキーワード判定で、質問に合う項目を1つ探す(キーワードに1つも当たらなければ空のまま=関係のない質問)
+const norm = (s) => s.normalize('NFKC').toLowerCase().replace(/[\s、。?!?!・「」]/g, '').replace(/[ァ-ン]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
+const bigr = (s) => { const a = new Set(); for (let i = 0; i < s.length - 1; i++) a.add(s.slice(i, i + 2)); return a; };
+const KB_N = KB.map((e) => ({ e, nk: e.k.map(norm), bt: bigr(norm(e.t + e.k.join(''))) }));
+export function keywordTopics(question) {
+  const q = norm(String(question || ''));
+  if (!q) return [];
+  const qb = bigr(q);
+  const ranked = KB_N.map(({ e, nk, bt }) => {
+    let kw = 0;
+    for (const k of nk) if (k && q.includes(k)) kw += 4 + k.length;
+    let o = 0; qb.forEach((b) => { if (bt.has(b)) o++; });
+    return { id: e.id, kw, s: kw + o * 0.8 };
+  }).filter((x) => x.kw > 0).sort((a, b) => b.s - a.s);
+  return ranked.length ? [ranked[0].id] : [];
 }
 
 async function generate(messages) {
@@ -218,7 +237,10 @@ export default {
       const out = raw ? parseOutput(raw) : null;
       if (!out || !out.answer) return json(request, { error: 'No answer' }, 500);
       // answer:本文 / topics:窓口・電話番号・元ページ(案内データから付ける)
-      return json(request, { answer: trimBody(out.answer), topics: topicInfo(out.topics) });
+      // 本文と窓口欄がずれないよう、AIが topics を返さなかったときは質問のキーワードで項目を補う
+      let topics = topicInfo(out.topics);
+      if (!topics.length) topics = topicInfo(keywordTopics(messages[messages.length - 1].content));
+      return json(request, { answer: trimBody(out.answer), topics });
     } catch (err) {
       // 質問内容は出さず、種類だけ記録する
       console.error('kobayashi-chat failed', err && (err.status || err.name));
