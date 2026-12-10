@@ -377,6 +377,12 @@ button.service-cta{border:1px solid rgba(27,43,38,.08);font:inherit;font-weight:
 .cta-actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;}
 .cta-line-qr{display:flex;align-items:center;gap:12px;}
 .cta-line-qr img{display:block;width:96px;height:96px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm);}
+.cta-actions .btn-part{display:inline-block;}
+@media (max-width:400px){
+  /* 狭い画面で入りきらないときだけ、LINEボタンの文字を「LINEで無料相談・」「お問い合わせ」の区切りで2行にする */
+  .cta-actions .btn-lg{justify-content:center;max-width:100%;}
+  .cta-actions .btn-text{white-space:normal;text-align:center;}
+}
 .cta-copy .cta-line-qr p{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink-soft);text-align:left;}
 @media (max-width:767px){
   .cta-line-qr{display:none;}
@@ -398,14 +404,17 @@ button.service-cta{border:1px solid rgba(27,43,38,.08);font:inherit;font-weight:
 .why-icon svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;}
 .why-item p{margin:0;font-size:14px;font-weight:500;color:var(--ink);}
 .why-qr{
-  width:max-content;margin:48px auto 0;padding:24px 32px;text-align:center;
+  width:max-content;max-width:100%;margin:48px auto 0;padding:24px 32px;text-align:center;
   border-radius:var(--radius-md);background:var(--white);border:1px solid var(--line);
 }
 .why-qr img{display:block;width:150px;height:150px;margin:0 auto 14px;}
 .why-qr-title{margin:0;font-size:14px;font-weight:700;color:var(--green-900);}
 .why-qr-text{margin:4px 0 0;font-size:12.5px;color:var(--ink-soft);}
+/* 折り返すときは、まとまりの区切りでだけ改行する(Safariでも言葉の途中で改行しない) */
+.why-qr .qr-part{display:inline-block;}
 @media (max-width:767px){
-  .why-qr{margin-top:32px;}
+  .why-qr{margin-top:32px;padding:24px 20px;}
+  .why-qr p{text-wrap:balance;}
 }
 
 /* ---------- Footer ---------- */
