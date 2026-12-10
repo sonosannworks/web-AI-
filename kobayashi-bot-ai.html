@@ -71,6 +71,15 @@ header p{margin:6px 0 0;font-size:15px;opacity:.9}
 .hosp a.ph{display:inline-flex;align-items:center;min-height:44px;font-size:18px;font-weight:700;color:var(--main)}
 .more{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;margin-top:6px;border-radius:12px;background:var(--acc);color:var(--acc-ink);font-weight:700;text-decoration:none}
 .more:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+/* 区分つきの案内(相続・財産・身寄り)だけで使う */
+.sec{margin-top:12px}
+.msg h3{font-size:17px;color:var(--main);margin:0 0 4px;font-family:"Zen Maru Gothic","BIZ UDPGothic",sans-serif;line-height:1.35}
+.sec .hosp b{font-size:16px}
+.sec .lab{display:block;font-size:14px;color:var(--sub)}
+.sec .tg{display:inline-block;font-size:12px;border:1px solid var(--sub);color:var(--sub);border-radius:99px;padding:0 8px;margin-left:4px;vertical-align:2px;white-space:nowrap}
+.sec .ht{overflow-wrap:anywhere}
+.sec a.ph{white-space:nowrap}
+@media(max-width:360px){.sec .hosp{padding:10px 8px 10px 10px}.sec a.ph{font-size:16px}}
 .chk{margin-top:10px;padding:8px 12px;border:1px dashed var(--field);border-radius:8px;background:#FFFDF5;font-size:15px}
 form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 #q{flex:1;font:inherit;font-size:17px;min-height:50px;padding:10px 14px;border:2px solid var(--field);border-radius:12px;background:var(--card);color:var(--ink)}
@@ -164,8 +173,21 @@ function add(cls,html){
   log.scrollTop=log.scrollHeight;return d;
 }
 function chips(list){return '<div class="chips">'+list.map(t=>`<button class="chip" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('')+'</div>'}
+/* 区分つきの案内(e.s がある項目):①〜⑤ごとに窓口を出し、電話番号はタップでかけられるようにする */
+const telA=(name,tel)=>`<a class="ph" href="tel:${esc(tel.replace(/[^\d]/g,''))}" aria-label="${esc(name)}に電話する">電話 ${esc(tel)}</a>`;
+function secHTML(e,noLead){
+  return (noLead?'':`<p style="margin:0">${esc(e.lead)}</p>`)+e.s.map(s=>'<div class="sec"><h3>'+esc(s.h)+'</h3>'+s.i.map(i=>{
+    const name=i.k?T[i.k][0]:i.n;
+    return '<div class="hosp">'+(i.lab?`<span class="lab">${esc(i.lab)}</span>`:'')+`<b>${esc(name)}${i.tag?`<span class="tg">${esc(i.tag)}</span>`:''}</b>`+
+      (i.k?`<div>${telA(name,T[i.k][1])}</div>`:'')+(i.d||[]).map(x=>`<div class="ht">${esc(x)}</div>`).join('')+'</div>';
+  }).join('')+(s.note?`<div class="src">${esc(s.note)}</div>`:'')+
+    (s.src?`<div class="src">出典:<a href="${esc(s.src[1])}" target="_blank" rel="noopener">${esc(s.src[0])}</a></div>`:'')+'</div>').join('')+
+    (e.fix?`<div class="chk">${esc(e.fix)}</div>`:'');
+}
+/* 小林市ホームページ以外の情報を含む項目(e.xs)の出典 */
+const xsHTML=e=>(e.xs||[]).map(([w,n,u])=>`<div class="src">${esc(w)}の出典:<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></div>`).join('');
 function answer(e,others){
-  let h=`<h2>${esc(e.t)}</h2><ul>${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${telHTML(e.tel)}<div class="src">元のページ:<a href="${B+e.u}" target="_blank" rel="noopener">小林市ホームページで確認する</a></div>`;
+  let h=`<h2>${esc(e.t)}</h2>`+(e.s?secHTML(e):`<ul>${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${telHTML(e.tel)}<div class="src">元のページ:<a href="${B+e.u}" target="_blank" rel="noopener">小林市ホームページで確認する</a></div>`)+xsHTML(e);
   const rel=(e.rel||[]).concat(others||[]).filter((v,i,a)=>a.indexOf(v)===i&&v!==e.t).slice(0,4);
   if(rel.length)h+='<div class="src" style="margin-top:10px">こちらもよく見られています</div>'+chips(rel);
   add('bot',h);
@@ -311,12 +333,18 @@ function aiBubble(text,topics){
   }
   if(i<text.length)body.appendChild(document.createTextNode(text.slice(i)));
   d.appendChild(body);
-  const list=(Array.isArray(topics)?topics:[]).filter(t=>t&&typeof t.url==='string'&&t.url.startsWith(CITY_URL)&&Array.isArray(t.contacts));
+  /* 区分つきの案内(相続・財産・身寄り)は、この画面が読み込んだ案内データ(KB)から ①〜⑤ をそのまま表示する */
+  const secOf=t=>{const e=t&&KB.find(x=>x.id===t.id);return e&&e.s?e:null};
+  const list=(Array.isArray(topics)?topics:[]).filter(t=>t&&(secOf(t)||(typeof t.url==='string'&&t.url.startsWith(CITY_URL)&&Array.isArray(t.contacts))));
   let h='';
   if(list.length){
-    h=list.map(t=>(list.length>1?`<div class="tt">${esc(t.title)}</div>`:'')+
-      '<div class="tel">'+t.contacts.map(c=>`${esc(c.name)}:<b>${esc(c.tel)}</b>`).join('<br>')+'</div>'+
-      `<div class="src">元のページ:<a href="${esc(t.url)}" target="_blank" rel="noopener">小林市ホームページで確認する</a></div>`).join('');
+    h=list.map(t=>{
+      const head=list.length>1?`<div class="tt">${esc(t.title)}</div>`:'';
+      const e=secOf(t);if(e)return head+secHTML(e,true); /* 本文はAIが書くので冒頭の一文は省く */
+      const k=KB.find(x=>x.id===t.id);
+      return head+'<div class="tel">'+t.contacts.map(c=>`${esc(c.name)}:<b>${esc(c.tel)}</b>`).join('<br>')+'</div>'+
+      `<div class="src">元のページ:<a href="${esc(t.url)}" target="_blank" rel="noopener">小林市ホームページで確認する</a></div>`+(k?xsHTML(k):'');
+    }).join('');
   }else{
     h='<div class="tt">相談の入口</div><p style="margin:4px 0 0;font-size:15px">迷ったときは、高齢の方のことなら<b>地域包括支援センター</b>、障がい・生活のことなら<b>福祉課</b>が相談の入口です。</p>'+telHTML(['hokatsu','choju','fukushi']);
   }
