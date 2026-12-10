@@ -1,4 +1,4 @@
-/* こばやし 介護・医療・福祉 案内ボットの共通データ
+/* こばやし くらしと介護の案内ボットの共通データ
    FAQ版(kobayashi-bot.html)とAI回答版(kobayashi-bot-ai.html / api/kobayashi-chat.js)で共有する。
    ブラウザでは <script src="kb/kobayashi-kb.js"> で読み込み、window.KOBAYASHI_KB を使う。
    サーバー(Node)では import './kb/kobayashi-kb.js' で読み込み、globalThis.KOBAYASHI_KB を使う。
