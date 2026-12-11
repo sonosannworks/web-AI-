@@ -455,11 +455,16 @@ function radioText(rm, areaKey, regList, atDate){
   if(c.features && rm.features) lines.push(`特徴は、${trimEnd(rm.features)}です。`);
   if(c.clothes && rm.clothes) lines.push(`服装は、${trimEnd(rm.clothes)}です。`);
   if(c.places && r.places.length) lines.push(`よく行かれる場所は、${r.places.map(p => p.name.replace(/（架空）/g,'')).join('、')}などです。`);
-  lines.push(`お心当たりの方は、警察、または小林市役所 長寿介護課までご連絡ください。`);
-  // 市公式LINEの「防災」メニューを、このプラットフォームへの入口として案内する
-  if(rm.scope.citizen) lines.push(`詳しい特徴は、小林市公式LINEの『防災』メニューにある見守りお知らせプラットフォームでご覧いただけます。見かけた方は、そちらからお知らせください。`);
-  else lines.push(`詳しい特徴は、小林市公式LINEの『防災』メニューにある見守りお知らせプラットフォームでご覧いただけます。`);
-  lines.push(`ご協力をお願いいたします。`);
+  if(rm.scope.citizen){
+    lines.push(`お心当たりの方は、警察、または小林市役所 長寿介護課までご連絡ください。`);
+    // 市公式LINEの「防災」メニューを、このプラットフォームへの入口として案内する
+    lines.push(`詳しい特徴は、小林市公式LINEの『防災』メニューにある見守りお知らせプラットフォームでご覧いただけます。見かけた方は、そちらからお知らせください。`);
+    lines.push(`ご協力をお願いいたします。`);
+  }else{
+    // 市民の目撃受付をしない＝特徴をネット上に出すことには同意していないため、プラットフォームは案内しない
+    lines.push(`お心当たりの方は、警察、または小林市役所 長寿介護課までご連絡ください。`);
+    lines.push(`ご協力をお願いいたします。`);
+  }
   return lines.join('\n');
 }
 
