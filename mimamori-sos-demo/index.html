@@ -188,7 +188,14 @@ pre.record{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px
    ========================================================= */
 const LS_KEY = 'kobayashi-mimamori-sos-demo-v1';
 const CENTER = [31.9967, 130.9727];
-const DISTRICT_CENTER = { '小林':[31.9967,130.9727], '須木':[32.0600,131.0120], '野尻':[31.9510,131.0640] };
+const DISTRICT_CENTER = { '小林':[31.9967,130.9727], '須木':[32.0928,131.0725], '野尻':[31.9580,131.1040] };
+// 地区全体が見える範囲（おおよそ。旧小林市・旧須木村・旧野尻町の範囲）
+const DISTRICT_BOUNDS = {
+  '小林':[[31.9000,130.8650],[32.0600,131.0500]],
+  '須木':[[32.0300,130.9800],[32.1700,131.1500]],
+  '野尻':[[31.9000,131.0400],[32.0100,131.2100]]
+};
+const CITY_BOUNDS = [[31.8858,130.8614],[32.1744,131.2099]]; // 小林市全体
 
 const ROLES = {
   houkatsu:{label:'地域包括支援センター', tag:'包括',     color:'#1b7f5a'},
@@ -243,19 +250,19 @@ function seed(){
      transport:'徒歩、自転車（白い自転車）',
      contact:'長男（市内在住）090-0000-0001（架空）',
      photoConsent:true, avatar:{skin:'#f3d3b5',hair:'#e9ecef',style:'short',glasses:true,shirt:'#3b5b92',bg:'#e7f0fb'}},
-    {id:'r2', name:'上原 ハル', kana:'うえはら はる', age:87, sex:'女', district:'須木', ku:'すぎの木区', home:[32.0610,131.0130],
+    {id:'r2', name:'上原 ハル', kana:'うえはら はる', age:87, sex:'女', district:'須木', ku:'すぎの木区', home:[32.0889,131.0712],
      body:'シルバーカーを使って歩く。身長145cmくらい・小柄。腰が曲がっている。',
      features:'身長145センチくらいの小柄な方で、腰が曲がっており、シルバーカーを押している',
      canSay:'名前・住所とも言えない',
-     places:[{name:'地区の公民館（架空）',lat:32.0645,lng:131.0170},{name:'実家があった集落の神社（架空）',lat:32.0700,lng:131.0060}],
+     places:[{name:'地区の公民館（架空）',lat:32.0936,lng:131.0700},{name:'実家があった集落の神社（架空）',lat:32.0820,lng:131.0657}],
      transport:'徒歩（シルバーカー）',
      contact:'長女（宮崎市在住）090-0000-0002（架空）',
      photoConsent:false, avatar:{skin:'#f1cfb0',hair:'#ced4da',style:'bun',glasses:false,shirt:'#9c6644',bg:'#f8ede3'}},
-    {id:'r3', name:'田代 正男', kana:'たしろ まさお', age:79, sex:'男', district:'野尻', ku:'のぞみ区', home:[31.9520,131.0610],
+    {id:'r3', name:'田代 正男', kana:'たしろ まさお', age:79, sex:'男', district:'野尻', ku:'のぞみ区', home:[31.9550,131.1054],
      body:'足腰は丈夫で、長い距離を歩ける。身長170cmくらい・がっしりした体格。',
      features:'身長170センチくらいのがっしりした体格で、日に焼けており、早足で歩く',
      canSay:'名前は言える。住所は昔の住所を言うことがある',
-     places:[{name:'以前の畑（架空）',lat:31.9580,lng:131.0700},{name:'よく行っていた直売所（架空）',lat:31.9470,lng:131.0560}],
+     places:[{name:'以前の畑（架空）',lat:31.9645,lng:131.1020},{name:'よく行っていた直売所（架空）',lat:31.9561,lng:131.1094}],
      transport:'徒歩（運転免許は返納済み）',
      contact:'妻（同居）0984-00-0000（架空）',
      photoConsent:true, avatar:{skin:'#d9a77f',hair:'#495057',style:'bald',glasses:false,shirt:'#2f9e44',bg:'#e6f4ea'}},
@@ -308,7 +315,7 @@ function seed(){
   const T2 = now - 30*H;
   const room2 = {
     id:'room2', registrantId:'r3', status:'closed', createdAt:T2+30*M, closedAt:T2+4*H+40*M,
-    missingAt:T2, lastSeen:{lat:31.9525,lng:131.0600,label:'自宅前（架空）'},
+    missingAt:T2, lastSeen:{lat:31.9547,lng:131.1047,label:'自宅前（架空）'},
     clothes:'緑色の作業着、黒い長靴、麦わら帽子', features:registrants[2].features,
     consent:{name:false,photo:false,clothes:false,features:false,places:false},
     scope:{radio:false,citizen:false},
@@ -319,7 +326,7 @@ function seed(){
       {id:'q2',role:'houkatsu',kind:'post',at:T2+32*M,text:'奥さまより通報。朝、畑を見に行くと言って出たまま戻らないとのこと。'},
       {id:'q3',role:'police',kind:'post',at:T2+45*M,text:'警察です。届出受理。以前の畑の周辺から確認します。'},
       {id:'q4',role:'kiki',kind:'radio',at:T2+70*M,area:'野尻地区',text:'防災ラジオで放送しました（範囲：野尻地区）',detail:''},
-      {id:'q5',role:'citizen',kind:'sighting',at:T2+3*H,seenAt:T2+2*H+40*M,lat:31.9575,lng:131.0690,place:'以前の畑（架空）近くの農道',text:'緑の作業着の男性が農道を歩いていました。'},
+      {id:'q5',role:'citizen',kind:'sighting',at:T2+3*H,seenAt:T2+2*H+40*M,lat:31.9640,lng:131.1010,place:'以前の畑（架空）近くの農道',text:'緑の作業着の男性が農道を歩いていました。'},
       {id:'q6',role:'fire',kind:'post',at:T2+4*H+20*M,text:'消防です。農道の先で消防団員が本人を発見。けがはありません。'},
       {id:'q7',role:'houkatsu',kind:'post',at:T2+4*H+35*M,text:'ご自宅に戻られ、奥さまと対面されました。体調の確認のため明日訪問します。'},
       {id:'q8',role:'system',kind:'system',at:T2+4*H+40*M,text:'発見・保護によりルームを終了しました。公開情報（写真・名前・特徴など）は自動で非公開にしました。'}
@@ -449,7 +456,9 @@ function radioText(rm, areaKey, regList, atDate){
   if(c.clothes && rm.clothes) lines.push(`服装は、${trimEnd(rm.clothes)}です。`);
   if(c.places && r.places.length) lines.push(`よく行かれる場所は、${r.places.map(p => p.name.replace(/（架空）/g,'')).join('、')}などです。`);
   lines.push(`お心当たりの方は、警察、または小林市役所 長寿介護課までご連絡ください。`);
-  if(rm.scope.citizen) lines.push(`見守りお知らせプラットフォームからも、見かけた情報をお寄せいただけます。`);
+  // 市公式LINEの「防災」メニューを、このプラットフォームへの入口として案内する
+  if(rm.scope.citizen) lines.push(`詳しい特徴は、小林市公式LINEの『防災』メニューにある見守りお知らせプラットフォームでご覧いただけます。見かけた方は、そちらからお知らせください。`);
+  else lines.push(`詳しい特徴は、小林市公式LINEの『防災』メニューにある見守りお知らせプラットフォームでご覧いただけます。`);
   lines.push(`ご協力をお願いいたします。`);
   return lines.join('\n');
 }
@@ -481,10 +490,11 @@ function addTiles(m){
 function pinIcon(cls, text){ return L.divIcon({className:'', html:`<div class="pin ${cls}">${text}</div>`, iconSize:[30,30], iconAnchor:[15,15], popupAnchor:[0,-14]}); }
 function mapFallback(el){ el.innerHTML = '<div class="map-fallback">地図を読み込めませんでした（インターネット接続が必要です）。場所は文字で入力してください。</div>'; }
 
-function mountPicker(elId, center, initial, extras, onPick){
+function mountPicker(elId, center, initial, extras, onPick, bounds){
   const el = $(elId); if(!el) return;
   if(!window.L){ mapFallback(el); return; }
-  const m = L.map(el, {scrollWheelZoom:false}).setView(center, 14); addTiles(m); maps.push(m);
+  const m = L.map(el, {scrollWheelZoom:false}); addTiles(m); maps.push(m);
+  if(bounds) m.fitBounds(bounds); else m.setView(center, 14);
   (extras || []).forEach(x => L.marker([x.lat, x.lng], {icon:pinIcon('pin-place','馴')}).addTo(m).bindPopup(esc(x.name)));
   let mk = null;
   const place = ll => {
@@ -493,7 +503,7 @@ function mountPicker(elId, center, initial, extras, onPick){
   };
   if(initial) place(L.latLng(initial.lat, initial.lng));
   m.on('click', e => place(e.latlng));
-  setTimeout(() => m.invalidateSize(), 80);
+  setTimeout(() => { m.invalidateSize(); if(bounds) m.fitBounds(bounds); }, 80);
 }
 
 /* ルームに関する計算 */
@@ -639,6 +649,7 @@ VIEWS.home = function(){
         <tr><th>発見・保護のあと</th><td>配信済みの内容は手元に残る</td><td>公開情報を自動で非公開に</td></tr>
       </tbody>
     </table></div>
+    <p style="margin:10px 0 0">市公式LINEの『防災』メニューにこのプラットフォームへの入口を置くことで、LINEの仕組みを変えずに、防災ラジオを聞いた方がすぐに特徴を確認し、目撃情報を寄せられる流れを想定しています。</p>
     <p class="small muted" style="margin:8px 0 0">※LINEや防災ラジオを置きかえるものではなく、組み合わせて使うことを想定しています。</p>
   </section>
 
@@ -811,7 +822,8 @@ VIEWS.report = function(){
   if(S.role !== 'family') return guard('この画面は家族の役割で使います。');
   const r = reg(S.familyOf);
   if(activeRoomOf(r.id) || pendingReportOf(r.id)) return guard('すでに通報済み、または捜索中です。');
-  hooks.push(() => mountPicker('rep-map', r.home, null, [], p => { formPick = p; $('rep-pick').textContent = '📍 地図で場所を選びました'; }));
+  hooks.push(() => mountPicker('rep-map', null, null, [], p => { formPick = p; $('rep-pick').textContent = '📍 地図で場所を選びました'; },
+    DISTRICT_BOUNDS[r.district] || CITY_BOUNDS)); // 住んでいる地区全体（不明なら市全体）を表示
   return `${backBtn('戻る')}
   <h1>家族がいなくなった</h1>
   <div class="notice notice-red">⚠ まず警察（110番）へ連絡してください。この通報は地域包括支援センターに届きます。</div>
