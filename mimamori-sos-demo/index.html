@@ -35,6 +35,25 @@ button,input,select,textarea{font:inherit;color:inherit}
 .role-chip.is-on{background:var(--c);color:#fff}
 .role-chip .dot{width:10px;height:10px;border-radius:50%;background:currentColor}
 
+/* ほかのページへのメニュー（☰） */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.menu-btn .menu-ico{font-size:1.1rem;line-height:1}
+.menu-btn[aria-expanded="true"]{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
+.site-menu{position:absolute;right:max(12px, calc((100% - 980px) / 2 + 12px));width:min(360px, calc(100% - 24px));background:#fff;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:0 0 14px 14px;box-shadow:0 10px 24px rgba(0,0,0,.16);z-index:1200}
+.site-menu ul{list-style:none;margin:0;padding:6px 0}
+.site-menu a{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;color:var(--ink);text-decoration:none;font-weight:700;line-height:1.35}
+.site-menu li+li a{border-top:1px solid var(--line)}
+.site-menu a:hover{background:#eef5f1;color:var(--accent-d)}
+.site-menu a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.site-menu .m-text{flex:1;min-width:0}
+.site-menu .m-text small{display:block;font-weight:600;color:var(--muted);font-size:.8rem}
+.site-menu .m-ext{color:var(--accent-d);font-size:1.05rem}
+@media (max-width:560px){
+  .appbar{flex-wrap:wrap;row-gap:4px}
+  .brand{flex:1 0 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small{display:inline;margin-left:6px}
+}
+
 /* basics */
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:10px 18px;border-radius:12px;font-size:1rem;font-weight:700;border:2px solid transparent;cursor:pointer;text-decoration:none;line-height:1.3}
@@ -172,7 +191,15 @@ pre.record{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px
     <button class="brand" onclick="go('home')">見守りお知らせプラットフォーム<small>小林市（デモ）</small></button>
     <button class="btn btn-ghost" onclick="go('home')">トップ</button>
     <button class="btn btn-ghost" onclick="askReset()">デモデータをリセット</button>
+    <button class="btn btn-ghost menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span class="menu-ico" aria-hidden="true">☰</span>メニュー</button>
   </div>
+  <nav class="site-menu" id="site-menu" aria-label="ほかのページへ移動" hidden>
+    <ul>
+      <li><a href="https://support-navi-kobayashi.vercel.app/#kayoi" target="_blank" rel="noopener"><span class="m-text">サポートナビ小林市<span class="sr-only">（別のタブで開きます）</span></span><span class="m-ext" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://sonosann-webai.net/kobayashi-bot.html" target="_blank" rel="noopener"><span class="m-text">介護・医療・福祉の案内ボット<span class="sr-only">（別のタブで開きます）</span></span><span class="m-ext" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://sonosann-webai.net/" target="_blank" rel="noopener"><span class="m-text">このサイトについて<small>sonosann Web&amp;AIサポート</small><span class="sr-only">（別のタブで開きます）</span></span><span class="m-ext" aria-hidden="true">↗</span></a></li>
+    </ul>
+  </nav>
   <nav class="rolebar" id="rolebar" aria-label="役割の切り替え"></nav>
 </div>
 <main id="main" class="wrap"></main>
@@ -1201,6 +1228,29 @@ function askReset(){
     localStorage.removeItem(LS_KEY); load(); toast('デモデータをリセットしました'); go('home');
   });
 }
+
+/* ---------- ほかのページへのメニュー（☰） ---------- */
+(function(){
+  const btn = document.getElementById('menu-btn');
+  const menu = document.getElementById('site-menu');
+  const isOpen = () => !menu.hidden;
+  function setMenu(open, returnFocus){
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if(!open && returnFocus) btn.focus();
+  }
+  btn.addEventListener('click', () => setMenu(!isOpen()));
+  // メニューの外を押したら閉じる
+  document.addEventListener('click', e => {
+    if(isOpen() && !menu.contains(e.target) && !btn.contains(e.target)) setMenu(false);
+  });
+  // Escキーで閉じて、☰ボタンにフォーカスを戻す
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && isOpen()) setMenu(false, true);
+  });
+  // リンクを開いたら閉じる（別タブで開くため）
+  menu.addEventListener('click', e => { if(e.target.closest('a')) setMenu(false); });
+})();
 
 /* ---------- 起動 ---------- */
 load();
