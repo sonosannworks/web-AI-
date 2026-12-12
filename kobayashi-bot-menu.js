@@ -14,7 +14,7 @@ wrap.insertAdjacentHTML('beforeend',
   '<nav class="bm-menu" id="bm-menu" aria-label="サイトメニュー" hidden>'+
     '<button class="bm-item" type="button" data-act="reset">最初の画面に戻る</button>'+
     '<a class="bm-item" href="'+escA(me.dataset.switchHref)+'">'+escA(me.dataset.switchLabel)+'</a>'+
-    '<a class="bm-item" href="https://support-navi-kobayashi.vercel.app/" target="_blank" rel="noopener">サポートナビ小林市'+NEWTAB+'</a>'+
+    '<a class="bm-item" href="https://support-navi-kobayashi.vercel.app/#kayoi" target="_blank" rel="noopener">サポートナビ小林市'+NEWTAB+'</a>'+
     '<hr class="bm-sep">'+
     '<a class="bm-item bm-about" href="https://sonosann-webai.net/" target="_blank" rel="noopener">このサイトについて(運営:sonosann Web&amp;AIサポート)'+NEWTAB+'</a>'+
   '</nav>');
