@@ -119,6 +119,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #
 .pname{font-weight:800;font-size:1.1rem}
 .nophoto{display:grid;place-items:center;text-align:center;border-radius:18px;background:#eceff2;color:#7b8794;font-size:.72rem;font-weight:700;line-height:1.3;flex:0 0 auto;border:2px dashed #c3cad1}
 .avatar{flex:0 0 auto;border-radius:18px;display:block}
+/* 人物画像：四角い枠でも顔が切れないよう、顔の位置に合わせて上寄せで切り抜く */
+img.avatar{object-fit:cover;background:#e9ecef}
 .photo-wrap{position:relative;display:inline-block}
 .photo-wrap .tag{position:absolute;bottom:2px;left:2px;right:2px;text-align:center;background:rgba(0,0,0,.55);color:#fff;font-size:.6rem;border-radius:0 0 14px 14px}
 dl.info{display:grid;grid-template-columns:8.5em 1fr;gap:4px 10px;margin:10px 0 0;font-size:.95rem}
@@ -472,6 +474,24 @@ function fallbackCopy(text, done){
   ta.remove();
 }
 
+/* ---------- 人物画像（架空の人物・水彩風イラスト） ---------- */
+// 写真の同意がある3人だけ画像を用意（同意のない上原さん・坂元さんは画像なしのまま）
+// 画像は元の縦長イラストから顔を中心に正方形で切り抜いたもの（480px四方）
+// pos は object-position（念のため上寄せ。正方形の枠ではそのまま全体が入る）
+const PHOTOS = {
+  r1:{src:'image/morikawa.webp',  pos:'50% 30%'},
+  r3:{src:'image/tashiro.webp',   pos:'50% 30%'},
+  r4:{src:'image/haraguchi.webp', pos:'50% 30%'}
+};
+// alt：名前を表示してよい画面では「〇〇さんのイラスト（架空）」。
+// 市民向けで名前が非公開のときは、読み上げで名前が伝わらないよう名前を入れない
+function personPhoto(r, size, nameVisible = true){
+  const ph = PHOTOS[r.id];
+  if(!ph) return avatarSVG(r.avatar, size);
+  const alt = nameVisible ? `${r.name}さんのイラスト（架空）` : '行方不明者のイラスト（架空）';
+  return `<span class="photo-wrap"><img class="avatar" src="${ph.src}" width="${size}" height="${size}" style="object-position:${ph.pos}" alt="${esc(alt)}" decoding="async"></span>`;
+}
+
 /* ---------- イラスト（架空の人物） ---------- */
 function avatarSVG(a, size){
   const hair = {
@@ -495,7 +515,7 @@ function noPhoto(size, text){
   return `<div class="nophoto" style="width:${size}px;height:${size}px">${text || '写真<br>なし'}</div>`;
 }
 // 登録情報としての写真（家族の同意がある場合のみ）
-function regPhoto(r, size){ return r.photoConsent ? avatarSVG(r.avatar, size) : noPhoto(size, '写真なし<br><span style="font-weight:400">（同意なし）</span>'); }
+function regPhoto(r, size){ return r.photoConsent ? personPhoto(r, size) : noPhoto(size, '写真なし<br><span style="font-weight:400">（同意なし）</span>'); }
 
 /* ---------- 防災ラジオ放送文 ---------- */
 function areaLabel(key){ const a = AREAS.find(x => x.key === key); return a ? a.label.replace(/^行政区：/,'').replace(/（.*）$/,'') : '市内全域'; }
@@ -943,7 +963,7 @@ function dashCitizen(){
 /* 協力事業所向けの情報カード */
 function providerCard(rm){
   const r = reg(rm.registrantId), detail = isDetailProvider(rm);
-  const photo = r.photoConsent ? avatarSVG(r.avatar, 96) : noPhoto(96, '写真<br>なし');
+  const photo = r.photoConsent ? personPhoto(r, 96) : noPhoto(96, '写真<br>なし');
   const rows = [
     ['名前', esc(r.name) + 'さん'],
     ['服装', esc(rm.clothes || '—')],
@@ -973,7 +993,7 @@ function publicCard(rm, forCitizen){
   if(!active){
     return `<h3>公開情報</h3><div class="notice notice-gray" style="margin:0">発見・保護により、公開していた写真・名前・特徴などはすべて非公開になりました。</div>`;
   }
-  const photo = (c.photo && r.photoConsent) ? avatarSVG(r.avatar, 96) : noPhoto(96, forCitizen ? '写真は<br>非公開' : '写真<br>非公開');
+  const photo = (c.photo && r.photoConsent) ? personPhoto(r, 96, !forCitizen || c.name) : noPhoto(96, forCitizen ? '写真は<br>非公開' : '写真<br>非公開');
   const rows = [
     ['名前', c.name, esc(r.name) + 'さん'],
     ['服装', c.clothes, esc(rm.clothes || '—')],
