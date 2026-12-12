@@ -31,6 +31,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand small{display:block;font-weight:600;color:var(--muted);font-size:.75rem}
 .appbar .btn{min-height:40px;padding:6px 12px;font-size:.88rem}
 .rolebar{display:flex;gap:6px;overflow-x:auto;max-width:980px;margin:0 auto;padding:4px 12px 8px;scrollbar-width:thin}
+/* 役割ボタンが画面に入りきらないとき、続きがある側を薄くして横スクロールできることを示す */
+.rolebar.more-right{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+.rolebar.more-left{-webkit-mask-image:linear-gradient(to left,#000 82%,transparent);mask-image:linear-gradient(to left,#000 82%,transparent)}
+.rolebar.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent)}
 .role-chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:42px;padding:6px 12px;border-radius:999px;border:2px solid var(--c);background:#fff;color:var(--c);font-weight:700;font-size:.9rem;cursor:pointer;white-space:nowrap}
 .role-chip.is-on{background:var(--c);color:#fff}
 .role-chip .dot{width:10px;height:10px;border-radius:50%;background:currentColor}
@@ -160,6 +164,16 @@ details.reg summary{cursor:pointer;font-weight:700;color:#1c4fa0;min-height:44px
 .composer textarea{min-height:70px}
 .pick-label{font-size:.88rem;color:var(--muted);margin:6px 0 0}
 .pick-label.on{color:#b35c00;font-weight:700}
+/* 協力事業所 */
+.post.is-found{border:3px solid #2b8a3e;border-left-width:8px;background:#ebfbee}
+.found-title{color:#1b5e20;font-weight:800}
+.notice-found{background:#ebfbee;border:3px solid #2b8a3e;color:#1b5e20}
+.badge-found{background:#d3f9d8;color:#1b5e20;border:1px solid #8ce99a}
+.badge-prov{background:#fff0f6;color:#a61e4d;border:1px solid #f3a6c4}
+.share-tag{display:inline-block;background:#fff0f6;color:#a61e4d;border:1px solid #f3a6c4;border-radius:999px;padding:0 8px;font-size:.78rem;font-weight:700}
+.prov-name{font-weight:700;color:#a61e4d}
+.composer .check{margin:8px 0 0;padding:8px 10px}
+.prov-select{margin-top:6px}
 pre.record{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-family:inherit;font-size:.95rem;line-height:1.7}
 
 /* modal & toast */
@@ -230,22 +244,26 @@ const ROLES = {
   kiki:    {label:'危機管理課（防災ラジオ）', tag:'危機管理課', color:'#d9480f'},
   police:  {label:'警察',                 tag:'警察',     color:'#1c4fa0'},
   fire:    {label:'消防',                 tag:'消防',     color:'#c92a2a'},
+  provider:{label:'協力事業所（介護事業所）', tag:'協力事業所', color:'#c2255c'},
   family:  {label:'家族',                 tag:'家族',     color:'#9a6700'},
   citizen: {label:'市民',                 tag:'市民',     color:'#0b7285'},
   system:  {label:'記録',                 tag:'記録',     color:'#868e96'}
 };
-const ROLE_ORDER = ['houkatsu','chouju','kiki','police','fire','family','citizen'];
+const ROLE_ORDER = ['houkatsu','chouju','kiki','police','fire','provider','family','citizen'];
 const ROLE_DESC = {
   houkatsu:'あゆみネット事前登録情報の管理、家族の意向確認、捜索ルームの作成・終了、不適切な投稿の非表示ができます。',
   chouju:'すべての捜索ルームの状況を一覧で見て、投稿できます。あゆみネット事前登録情報も閲覧できます。',
   kiki:'捜索ルームの公開情報から防災ラジオの放送文を自動で作り、放送した時刻と範囲を記録します。',
   police:'進行中の捜索ルームを見て、「警察」として投稿できます。',
   fire:'進行中の捜索ルームを見て、「消防」として投稿できます。',
+  provider:'包括に登録・承認された介護事業所として、協力を依頼された捜索ルームを見て書き込み、「発見・保護しました」を報告できます。家族の投稿や関係機関どうしのやり取りは見えません。',
   family:'「家族がいなくなった」ボタンで包括へ通報し、自分の家族のルームを見て投稿できます。',
   citizen:'家族が公開を許可した特徴だけを見て、「見かけた」情報を送れます。ほかの人の投稿や関係機関のやり取りは見えません。'
 };
 const AGENCY = ['houkatsu','chouju','kiki','police','fire'];
 const CAN_SEE_REG = ['houkatsu','chouju'];
+// 書き込み欄の「協力事業所にも見せる」の初期値
+const SHARE_DEFAULT = {houkatsu:false, chouju:false, kiki:true, police:true, fire:true};
 
 const AREAS = [
   {key:'all',      label:'市内全域'},
@@ -275,7 +293,7 @@ function seed(){
      canSay:'名前は言えるが、住所は言えないことがある',
      places:[{name:'以前勤めていた農協支所（架空）',lat:32.0042,lng:130.9815},{name:'行きつけの理髪店（架空）',lat:31.9930,lng:130.9670}],
      transport:'徒歩、自転車（白い自転車）',
-     contact:'長男（市内在住）090-0000-0001（架空）',
+     contact:'長男（市内在住）090-0000-0001（架空）', usesProvider:'jp1',
      photoConsent:true, avatar:{skin:'#f3d3b5',hair:'#e9ecef',style:'short',glasses:true,shirt:'#3b5b92',bg:'#e7f0fb'}},
     {id:'r2', name:'上原 ハル', kana:'うえはら はる', age:87, sex:'女', district:'須木', ku:'すぎの木区', home:[32.0889,131.0712],
      body:'シルバーカーを使って歩く。身長145cmくらい・小柄。腰が曲がっている。',
@@ -283,7 +301,7 @@ function seed(){
      canSay:'名前・住所とも言えない',
      places:[{name:'地区の公民館（架空）',lat:32.0936,lng:131.0700},{name:'実家があった集落の神社（架空）',lat:32.0820,lng:131.0657}],
      transport:'徒歩（シルバーカー）',
-     contact:'長女（宮崎市在住）090-0000-0002（架空）',
+     contact:'長女（宮崎市在住）090-0000-0002（架空）', usesProvider:'jp1',
      photoConsent:false, avatar:{skin:'#f1cfb0',hair:'#ced4da',style:'bun',glasses:false,shirt:'#9c6644',bg:'#f8ede3'}},
     {id:'r3', name:'田代 正男', kana:'たしろ まさお', age:79, sex:'男', district:'野尻', ku:'のぞみ区', home:[31.9550,131.1054],
      body:'足腰は丈夫で、長い距離を歩ける。身長170cmくらい・がっしりした体格。',
@@ -320,18 +338,21 @@ function seed(){
     features:registrants[0].features,
     consent:{name:false,photo:true,clothes:true,features:true,places:true},
     scope:{radio:true,citizen:true},
+    provider:{request:true, detailId:'jp1'},
     consentAtStart:null, scopeAtStart:null, confirmedWith:'長男',
     posts:[
       {id:'p1',role:'system',kind:'system',at:T+40*M,text:'捜索ルームを作成しました（家族の意向を確認済み：長男）。'},
       {id:'p2',role:'houkatsu',kind:'post',at:T+42*M,text:'長男さんより通報あり。今朝「散歩に行く」と自宅を出たまま戻っていません。110番通報は長男さんが済ませています。あゆみネット登録情報を関係機関と共有します。'},
-      {id:'p3',role:'police',kind:'post',at:T+50*M,text:'警察です。行方不明の届出を受理しました。自宅周辺から巡回を始めています。'},
-      {id:'p4',role:'fire',kind:'post',at:T+55*M,text:'消防です。消防団へ連絡し、あさひ区周辺の捜索準備をしています。'},
-      {id:'p5',role:'kiki',kind:'radio',at:T+65*M,area:'小林地区',text:'防災ラジオで放送しました（範囲：小林地区）',detail:''},
+      {id:'p3',role:'police',kind:'post',share:true,at:T+50*M,text:'警察です。行方不明の届出を受理しました。自宅周辺から巡回を始めています。'},
+      {id:'p4',role:'fire',kind:'post',share:true,at:T+55*M,text:'消防です。消防団へ連絡し、あさひ区周辺の捜索準備をしています。'},
+      {id:'p5',role:'kiki',kind:'radio',share:true,at:T+65*M,area:'小林地区',text:'防災ラジオで放送しました（範囲：小林地区）',detail:''},
       {id:'p6',role:'family',kind:'post',at:T+70*M,text:'父はよく、昔勤めていた農協支所のあたりを歩いていました。白い自転車は家にあるので、歩いて出たと思います。'},
       {id:'p7',role:'citizen',kind:'sighting',at:T+95*M,seenAt:T+60*M,lat:32.0012,lng:130.9775,place:'コンビニ前の交差点付近（架空）',text:'白い帽子に紺のジャンパーの男性が、ゆっくり北の方へ歩いていました。'},
       {id:'p8',role:'citizen',kind:'sighting',at:T+110*M,seenAt:T+100*M,lat:32.0036,lng:130.9806,place:'農協支所（架空）近くのバス停',text:'バス停のベンチに座っている、白い帽子の男性を見かけました。'},
+      {id:'p11',role:'provider',providerId:'jp1',kind:'post',at:T+102*M,lat:32.0025,lng:130.9790,text:'デイサービスひだまり（架空）です。午前の送迎の車で、農協支所方面の送迎ルートを確認します。'},
       {id:'p9',role:'chouju',kind:'post',at:T+115*M,text:'長寿介護課です。目撃情報2件はどちらも北方向です。農協支所（架空）周辺の重点的な捜索をお願いします。'},
-      {id:'p10',role:'citizen',kind:'sighting',at:T+120*M,seenAt:T+118*M,lat:31.9700,lng:130.9300,place:'（不明）',text:'テストです（いたずら・不適切な投稿の例）',hidden:true}
+      {id:'p10',role:'citizen',kind:'sighting',at:T+120*M,seenAt:T+118*M,lat:31.9700,lng:130.9300,place:'（不明）',text:'テストです（いたずら・不適切な投稿の例）',hidden:true},
+      {id:'p12',role:'provider',providerId:'jp2',kind:'post',at:T+125*M,text:'グループホームすずらん（架空）です。職員2名で、行きつけの理髪店（架空）の周辺を見て回ります。'}
     ]
   };
   room1.consentAtStart = {...room1.consent};
@@ -348,6 +369,7 @@ function seed(){
     scope:{radio:false,citizen:false},
     consentAtStart:{name:true,photo:false,clothes:true,features:true,places:true},
     scopeAtStart:{radio:true,citizen:true}, confirmedWith:'妻',
+    provider:{request:false, detailId:null},
     posts:[
       {id:'q1',role:'system',kind:'system',at:T2+30*M,text:'捜索ルームを作成しました（家族の意向を確認済み：妻）。'},
       {id:'q2',role:'houkatsu',kind:'post',at:T2+32*M,text:'奥さまより通報。朝、畑を見に行くと言って出たまま戻らないとのこと。'},
@@ -361,9 +383,17 @@ function seed(){
   };
   room2.posts[3].detail = radioText({...room2, consent:room2.consentAtStart, scope:room2.scopeAtStart}, '野尻', registrants, new Date(T2+70*M));
 
+  // 包括が事前に登録・承認した協力事業所（すべて架空）
+  const D = 24*H;
+  const providers = [
+    {id:'jp1', name:'デイサービスひだまり（架空）', type:'通所介護（デイサービス）', area:'小林地区・須木地区', approvedAt:now - 120*D},
+    {id:'jp2', name:'グループホームすずらん（架空）', type:'認知症対応型共同生活介護（グループホーム）', area:'小林地区', approvedAt:now - 90*D},
+    {id:'jp3', name:'ケアプランセンターあおば（架空）', type:'居宅介護支援事業所', area:'野尻地区', approvedAt:now - 45*D}
+  ];
+
   return {
-    v:1, role:'houkatsu', familyOf:'r1',
-    registrants,
+    v:2, role:'houkatsu', familyOf:'r1', providerAs:'jp1',
+    registrants, providers,
     reports:[
       {id:'rep1', registrantId:'r4', at:now-8*M, missingAt:now-50*M, place:'自宅（ひなた区）から昔からの商店の方向へ', lat:31.9910, lng:130.9630, clothes:'えんじ色のカーディガン、黒いズボン、つっかけ', status:'pending'}
     ],
@@ -379,7 +409,7 @@ let roomPick = null, roomPickMarker = null, formPick = null;
 
 function load(){
   try{ S = JSON.parse(localStorage.getItem(LS_KEY)); }catch(e){ S = null; }
-  if(!S || S.v !== 1){ S = seed(); save(); }
+  if(!S || S.v !== 2){ S = seed(); save(); }
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 
@@ -508,9 +538,24 @@ function render(){
   tick();
 }
 function renderRolebar(){
-  $('rolebar').innerHTML = ROLE_ORDER.map(k =>
+  const bar = $('rolebar');
+  bar.innerHTML = ROLE_ORDER.map(k =>
     `<button class="role-chip ${S.role === k && view.name !== 'home' ? 'is-on' : ''}" style="${roleStyle(k)}" onclick="setRole('${k}')" aria-pressed="${S.role === k}"><span class="dot"></span>${ROLES[k].tag === '包括' ? '包括（管理者）' : ROLES[k].tag}</button>`).join('');
+  // 選んでいる役割のボタンが見えるよう、バーの中央までスクロールする（スマホ幅で8つ入りきらないため）
+  const on = bar.querySelector('.is-on');
+  if(on){
+    const b = bar.getBoundingClientRect(), o = on.getBoundingClientRect();
+    bar.scrollLeft += (o.left - b.left) - (bar.clientWidth - o.width) / 2;
+  }
+  updateRolebarFade();
 }
+function updateRolebarFade(){
+  const bar = $('rolebar'), max = bar.scrollWidth - bar.clientWidth;
+  bar.classList.toggle('more-left', bar.scrollLeft > 4);
+  bar.classList.toggle('more-right', bar.scrollLeft < max - 4);
+}
+$('rolebar').addEventListener('scroll', updateRolebarFade, {passive:true});
+window.addEventListener('resize', updateRolebarFade);
 function tick(){
   document.querySelectorAll('[data-since]').forEach(el => { el.textContent = fmtDur(Date.now() - Number(el.dataset.since)); });
 }
@@ -539,12 +584,36 @@ function mountPicker(elId, center, initial, extras, onPick, bounds){
 }
 
 /* ルームに関する計算 */
+// 役割ごとに見える投稿か（協力事業所は、家族の投稿と「協力事業所にも見せる」にしていない関係機関の投稿を見られない）
+function canSeePost(p, role){
+  role = role || S.role;
+  if(p.hidden && role !== 'houkatsu') return false;
+  if(role === 'provider'){
+    if(p.role === 'family') return false;
+    if(AGENCY.includes(p.role)) return !!p.share;
+    return true; // 市民の目撃情報・協力事業所の書き込み・記録
+  }
+  return true;
+}
 function visiblePosts(rm){
-  return rm.posts.filter(p => S.role === 'houkatsu' || !p.hidden).slice().sort((a,b) => a.at - b.at);
+  return rm.posts.filter(p => canSeePost(p)).slice().sort((a,b) => a.at - b.at);
+}
+// ピン番号は全員で共通（見えない投稿の番号は飛ばす）
+function allLocated(rm){
+  return rm.posts.filter(p => p.lat != null && !p.hidden).sort((a,b) => (a.seenAt || a.at) - (b.seenAt || b.at));
 }
 function locatedPosts(rm){
-  return visiblePosts(rm).filter(p => p.lat != null && !p.hidden).sort((a,b) => (a.seenAt || a.at) - (b.seenAt || b.at));
+  return allLocated(rm).map((p, i) => ({p, num:i + 1})).filter(x => canSeePost(x.p));
 }
+/* 協力事業所 */
+function provOf(id){ return (S.providers || []).find(x => x.id === id); }
+function provName(id){ const p = provOf(id); return p ? p.name : '（登録のない事業所）'; }
+function curProvider(){ return provOf(S.providerAs) || S.providers[0]; }
+function provRequested(rm){ return !!(rm.provider && rm.provider.request); }
+function providerRoomOK(rm){ return rm.status === 'active' && provRequested(rm); }
+function isDetailProvider(rm){ return S.role === 'provider' && provRequested(rm) && rm.provider.detailId === S.providerAs; }
+function foundPosts(rm){ return rm.posts.filter(p => p.kind === 'found' && canSeePost(p)); }
+function fmtDate(ts){ const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`; }
 function mountRoomMap(rm, elId, opt){
   const el = $(elId); if(!el) return;
   if(!window.L){ mapFallback(el); return; }
@@ -556,14 +625,16 @@ function mountRoomMap(rm, elId, opt){
       .bindPopup(`<b>最終目撃地点</b><br>${esc(rm.lastSeen.label || '')}<br>${fmtShort(rm.missingAt)}ごろ`);
     pts.push([rm.lastSeen.lat, rm.lastSeen.lng]);
   }
-  r.places.forEach(p => {
+  // 協力事業所には、馴染みの場所が公開されているか、詳しい情報の共有先のときだけ表示
+  const showPlaces = S.role !== 'provider' || rm.consent.places || isDetailProvider(rm);
+  (showPlaces ? r.places : []).forEach(p => {
     L.marker([p.lat, p.lng], {icon:pinIcon('pin-place','馴')}).addTo(m).bindPopup(`<b>馴染みの場所</b><br>${esc(p.name)}`);
     pts.push([p.lat, p.lng]);
   });
-  locatedPosts(rm).forEach((p, i) => {
+  locatedPosts(rm).forEach(({p, num}) => {
     const cls = p.kind === 'sighting' ? 'pin-sight' : 'pin-post';
-    L.marker([p.lat, p.lng], {icon:pinIcon(cls, i+1), zIndexOffset:1000}).addTo(m)
-      .bindPopup(`<b>${i+1}. ${esc(ROLES[p.role].tag)}${p.kind === 'sighting' ? '（目撃）' : ''}</b><br>${fmtShort(p.seenAt || p.at)}<br>${esc(p.text).slice(0,80)}`);
+    L.marker([p.lat, p.lng], {icon:pinIcon(cls, num), zIndexOffset:1000}).addTo(m)
+      .bindPopup(`<b>${num}. ${esc(ROLES[p.role].tag)}${p.kind === 'sighting' ? '（目撃）' : p.kind === 'found' ? '（発見・保護）' : ''}</b><br>${fmtShort(p.seenAt || p.at)}<br>${esc(p.text).slice(0,80)}`);
     pts.push([p.lat, p.lng]);
   });
   if(pts.length > 1) m.fitBounds(pts, {padding:[30,30], maxZoom:15});
@@ -603,6 +674,7 @@ function regInfo(r){
     <dt>馴染みの場所</dt><dd>${r.places.map(p => esc(p.name)).join('<br>')}</dd>
     <dt>移動手段</dt><dd>${esc(r.transport)}</dd>
     <dt>緊急連絡先</dt><dd>${esc(r.contact)}</dd>
+    <dt>利用事業所</dt><dd>${r.usesProvider ? esc(provName(r.usesProvider)) + '<span class="small muted">（協力事業所として登録済み）</span>' : '（登録なし）'}</dd>
     <dt>写真（任意）</dt><dd>${r.photoConsent ? '登録あり（家族の同意あり）' : '登録なし（同意なし）'}</dd>
   </dl>`;
 }
@@ -611,15 +683,19 @@ function pendingReportOf(regId){ return S.reports.find(x => x.registrantId === r
 
 function roomCard(rm, extra){
   const r = reg(rm.registrantId), active = rm.status === 'active';
-  const vis = rm.posts.filter(p => !p.hidden);
+  const vis = rm.posts.filter(p => !p.hidden && canSeePost(p));
   const sightN = vis.filter(p => p.kind === 'sighting').length;
   const radioN = vis.filter(p => p.kind === 'radio').length;
+  const found = active && vis.some(p => p.kind === 'found');
   return `<article class="card room-card ${active ? '' : 'is-closed'}">
     <div class="person">${regPhoto(r, 64)}<div class="who">
       <div class="pname">${esc(r.name)}さん <span class="muted small">${r.age}歳・${esc(r.district)}地区</span></div>
       <div>${active ? `<span class="badge badge-live">捜索中</span> 経過 <b data-since="${rm.missingAt}"></b>`
                     : `<span class="badge badge-done">発見・保護（終了）</span> <span class="small muted">${fmtDT(rm.closedAt)}</span>`}</div>
       <div class="small muted">投稿 ${vis.length}件・目撃 ${sightN}件・防災ラジオ ${radioN}回</div>
+      ${found ? '<div style="margin-top:4px"><span class="badge badge-found">✅ 協力事業所から発見・保護の報告あり</span></div>' : ''}
+      ${active && provRequested(rm) && S.role !== 'provider' ? '<div class="small" style="margin-top:4px"><span class="badge badge-prov">🏢 協力事業所に依頼中</span></div>' : ''}
+      ${isDetailProvider(rm) ? '<div class="small" style="margin-top:4px"><span class="badge badge-prov">利用事業所として詳しい情報を共有されています</span></div>' : ''}
     </div></div>
     <div class="btn-row">${extra || `<button class="btn btn-primary" onclick="go('room','${rm.id}')">ルームを開く</button>`}</div>
   </article>`;
@@ -636,7 +712,7 @@ VIEWS.home = function(){
   return `
   <section class="hero">
     <h1>小林市 見守りお知らせプラットフォーム（デモ）</h1>
-    <p style="margin:0">認知症の方が行方不明になったとき、<b>家族・地域包括支援センター・市役所・警察・消防・市民</b>が、同じ情報を<b>双方向で</b>すばやく共有するための仕組みを試せるデモです。</p>
+    <p style="margin:0">認知症の方が行方不明になったとき、<b>家族・地域包括支援センター・市役所・警察・消防・介護事業所・市民</b>が、同じ情報を<b>双方向で</b>すばやく共有するための仕組みを試せるデモです。</p>
   </section>
 
   <div class="notice notice-red">⚠ 行方不明に気づいたら、まず警察（110番）へ。このプラットフォームは初動の情報共有を補うものです。</div>
@@ -672,7 +748,7 @@ VIEWS.home = function(){
       <li><span class="num">1</span><b>家族の通報</b><span class="small muted">「家族がいなくなった」ボタンで包括へ（まず110番）</span></li>
       <li><span class="num">2</span><b>包括</b><span class="small muted">あゆみネット情報を確認し、公開してよい項目・範囲を家族に確認</span></li>
       <li><span class="num">3</span><b>長寿介護課・危機管理課・警察・消防</b><span class="small muted">捜索ルームで時系列に情報を共有</span></li>
-      <li><span class="num">4</span><b>防災ラジオ放送</b><span class="small muted">公開情報から放送文を自動作成し、地区・行政区単位で放送</span></li>
+      <li><span class="num">4</span><b>防災ラジオ放送・協力事業所へ依頼</b><span class="small muted">公開情報から放送文を自動作成して地区・行政区単位で放送。家族が希望すれば、登録済みの介護事業所にも協力を依頼</span></li>
       <li><span class="num">5</span><b>市民の目撃投稿</b><span class="small muted">公開された特徴だけを見て「見かけた」を地図で送信</span></li>
       <li><span class="num">6</span><b>包括に集約</b><span class="small muted">目撃情報は時刻順の番号付きピンで地図に集まる</span></li>
       <li><span class="num">7</span><b>発見・保護</b><span class="small muted">ルームを終了し、公開情報は自動で非公開。対応記録は振り返りに</span></li>
@@ -705,8 +781,9 @@ VIEWS.home = function(){
     <h3 style="margin-top:16px">おすすめの体験順</h3>
     <ol class="steps">
       <li><b>家族</b>で「家族がいなくなった」を押して通報する</li>
-      <li><b>包括</b>で通報を開き、家族の意向を確認して捜索ルームを作る</li>
+      <li><b>包括</b>で通報を開き、家族の意向を確認して捜索ルームを作る（「協力事業所に協力を依頼する」もここで選ぶ）</li>
       <li><b>危機管理課</b>で防災ラジオの放送文を作り、「放送済み」にする</li>
+      <li><b>協力事業所</b>で事業所を選んでルームに書き込み、見つけたら「発見・保護しました」を報告する</li>
       <li><b>市民</b>で「見かけた」を地図付きで送る</li>
       <li><b>包括</b>でルームを確認し、「発見・保護」で終了 → 対応記録を見る</li>
     </ol>
@@ -722,6 +799,7 @@ VIEWS.dash = function(){
   else if(k === 'chouju') html += dashChouju();
   else if(k === 'kiki') html += dashKiki();
   else if(k === 'police' || k === 'fire') html += dashResponder();
+  else if(k === 'provider') html += dashProvider();
   else if(k === 'family') html += dashFamily();
   else if(k === 'citizen') html += dashCitizen();
   return html;
@@ -765,8 +843,21 @@ function dashHoukatsu(){
   html += `</section><section><h2>捜索ルーム</h2>`;
   const rooms = roomsSorted();
   html += rooms.length ? rooms.map(rm => roomCard(rm, `<button class="btn btn-primary" onclick="go('room','${rm.id}')">ルームを開く</button>${rm.status === 'closed' ? `<button class="btn btn-ghost" onclick="go('record','${rm.id}')">対応記録</button>` : ''}`)).join('') : '<p class="muted">ルームはありません。</p>';
-  html += `</section>` + regListHTML(true);
+  html += `</section>` + regListHTML(true) + providerListHTML();
   return html;
+}
+
+function providerListHTML(){
+  return `<section>
+    <h2>登録済みの協力事業所 <span class="muted small">（${S.providers.length}件・すべて架空）</span></h2>
+    <p class="small muted">包括が事前に登録・承認した介護事業所です。運営基準による秘密保持の義務があるため、市民より多くの情報を共有します。ルームを作るときに「協力事業所に協力を依頼する」をオンにすると、事業所の画面にルームが表示されます。</p>
+    <div class="card"><ul class="pub-list">${S.providers.map(p => {
+      const users = S.registrants.filter(r => r.usesProvider === p.id).map(r => esc(r.name) + 'さん');
+      return `<li><span class="v"><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.type)}・${esc(p.area)}</span>
+        ${users.length ? `<br><span class="small">あゆみネット登録者の利用：${users.join('、')}</span>` : ''}</span>
+        <span class="badge badge-done">承認済み ${fmtDate(p.approvedAt)}</span></li>`;
+    }).join('')}</ul></div>
+  </section>`;
 }
 
 function dashChouju(){
@@ -792,6 +883,23 @@ function dashResponder(){
   return `<section><h2>進行中の捜索ルーム</h2>
     ${rooms.length ? rooms.map(rm => roomCard(rm)).join('') : '<p class="muted">進行中のルームはありません。</p>'}
     <p class="small muted">終了したルームの記録は、包括と長寿介護課だけが見られます。</p>
+  </section>`;
+}
+
+function dashProvider(){
+  const me = curProvider();
+  const rooms = S.rooms.filter(providerRoomOK);
+  return `<section class="card">
+    <label class="field" for="prov-sel" style="margin-top:0">どの事業所として使いますか（架空）</label>
+    <select id="prov-sel" onchange="S.providerAs=this.value;save();render()">
+      ${S.providers.map(p => `<option value="${p.id}" ${p.id === me.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+    </select>
+    <p class="small muted" style="margin:8px 0 0">${esc(me.type)}・${esc(me.area)}／包括の承認：${fmtDate(me.approvedAt)}</p>
+  </section>
+  <div class="notice notice-blue">運営基準による秘密保持の義務のもとで、協力を依頼された捜索の情報を共有しています。業務以外で情報を広めないでください。<br>※本人を保護したら、まず110番と包括へ電話で連絡してください。</div>
+  <section><h2>協力を依頼されている捜索ルーム</h2>
+    ${rooms.length ? rooms.map(rm => roomCard(rm)).join('') : '<p class="muted">現在、協力を依頼されている捜索はありません。</p>'}
+    <p class="small muted">捜索が終わったルームは、この画面には表示されません。</p>
   </section>`;
 }
 
@@ -830,6 +938,32 @@ function dashCitizen(){
       ${publicCard(rm, true)}
       <div class="btn-row"><button class="btn btn-primary btn-big" onclick="go('sight','${rm.id}')">👀 見かけた</button></div>
     </article>`).join('');
+}
+
+/* 協力事業所向けの情報カード */
+function providerCard(rm){
+  const r = reg(rm.registrantId), detail = isDetailProvider(rm);
+  const photo = r.photoConsent ? avatarSVG(r.avatar, 96) : noPhoto(96, '写真<br>なし');
+  const rows = [
+    ['名前', esc(r.name) + 'さん'],
+    ['服装', esc(rm.clothes || '—')],
+    ['特徴', esc(rm.features || '—')]
+  ];
+  if(detail || rm.consent.places) rows.push(['馴染みの場所', r.places.map(p => esc(p.name)).join('、')]);
+  if(detail){
+    rows.push(['移動手段', esc(r.transport)]);
+    rows.push(['住所が言えるか', esc(r.canSay)]);
+    rows.push(['身体状況', esc(r.body)]);
+  }
+  return `<h3>協力事業所に共有している情報</h3>
+    ${detail ? '<p class="small" style="margin:0 0 8px"><span class="badge badge-prov">利用事業所</span> ご家族の同意により、ほかの事業所より詳しい情報（馴染みの場所・移動手段など）を共有しています。</p>' : ''}
+    <div class="person">${photo}<div class="who">
+      <div class="pname">${esc(r.name)}さん</div>
+      <div class="small muted">${esc(r.district)}地区にお住まいの${decade(r.age)}の${sexWord(r)}</div>
+      <div class="small">行方が分からなくなった時刻：${fmtShort(rm.missingAt)}ごろ</div>
+    </div></div>
+    <ul class="pub-list">${rows.map(([k, v]) => `<li><span class="k">${k}</span><span class="v">${v}</span></li>`).join('')}</ul>
+    <p class="small muted" style="margin:6px 0 0">🔒 住所の詳細・緊急連絡先は共有されません。</p>`;
 }
 
 /* 公開情報カード */
@@ -940,6 +1074,16 @@ VIEWS.consent = function(arg){
     ${chk('c-sc-agency', '関係機関のみ（長寿介護課・危機管理課・警察・消防）', true, '捜索ルームの共有は必ず行います', true)}
     ${chk('c-sc-radio', '防災ラジオで地区放送する', true, '危機管理課が放送文を作り、地区・行政区単位で放送します')}
     ${chk('c-sc-citizen', '市民の目撃受付も行う', true, '公開を許可した特徴だけが市民に表示されます')}
+    <label class="check"><input type="checkbox" id="c-sc-prov" onchange="syncProvChecks()"><span>協力事業所に協力を依頼する<small>登録済みの介護事業所（${S.providers.length}件）に、名前・写真・服装・特徴・年代・性別・地区と、目撃情報の地図を共有します。住所の詳細・緊急連絡先は共有しません。</small></span></label>
+    <div style="margin-left:22px">
+      <label class="check is-disabled" id="c-prov-detail-wrap"><input type="checkbox" id="c-prov-detail" disabled onchange="syncProvChecks()"><span>本人の利用事業所に詳しい情報を共有する（家族の同意あり）<small>選んだ事業所だけ、馴染みの場所（地図のピン）・移動手段・住所が言えるか・身体状況も見られます</small></span></label>
+      <label class="field" for="c-prov-id" style="margin-top:4px">利用事業所</label>
+      <select id="c-prov-id" class="prov-select" disabled>
+        ${r.usesProvider ? '' : '<option value="">選んでください</option>'}
+        ${S.providers.map(p => `<option value="${p.id}" ${p.id === r.usesProvider ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+      </select>
+      ${r.usesProvider ? '<p class="small muted" style="margin:4px 0 0">あゆみネットに登録されている利用事業所を選んでいます</p>' : ''}
+    </div>
   </section>
   <section class="card">
     <label class="field" for="c-who" style="margin-top:0">意向を確認したご家族</label>
@@ -948,8 +1092,17 @@ VIEWS.consent = function(arg){
     <div class="btn-row"><button class="btn btn-primary btn-big" onclick="createRoom('${type}','${id}')">捜索ルームを作成する</button></div>
   </section>`;
 };
+function syncProvChecks(){
+  const on = $('c-sc-prov').checked;
+  $('c-prov-detail').disabled = !on;
+  if(!on) $('c-prov-detail').checked = false;
+  $('c-prov-detail-wrap').classList.toggle('is-disabled', !on);
+  $('c-prov-id').disabled = !(on && $('c-prov-detail').checked);
+}
 function createRoom(type, id){
   if(!$('c-ok').checked){ toast('「ご家族の意向を確認しました」にチェックしてください'); $('c-ok').focus(); return; }
+  const provReq = $('c-sc-prov').checked, provDetail = provReq && $('c-prov-detail').checked;
+  if(provDetail && !$('c-prov-id').value){ toast('詳しい情報を共有する利用事業所を選んでください'); $('c-prov-id').focus(); return; }
   const rep = type === 'rep' ? S.reports.find(x => x.id === id) : null;
   const r = reg(rep ? rep.registrantId : id);
   const consent = {};
@@ -963,10 +1116,11 @@ function createRoom(type, id){
     lastSeen: formPick ? {lat:formPick.lat, lng:formPick.lng, label:placeText} : (placeText ? {lat:null, lng:null, label:placeText} : null),
     clothes:$('c-clothes').value.trim(), features:$('c-features').value.trim(),
     consent, scope, consentAtStart:{...consent}, scopeAtStart:{...scope},
+    provider:{request:provReq, detailId:provDetail ? $('c-prov-id').value : null},
     confirmedWith:$('c-who').value.trim(), posts:[]
   };
   const pubs = PUB_ITEMS.filter(p => consent[p.key]).map(p => p.label).join('・') || 'なし';
-  const sc = ['関係機関'].concat(scope.radio ? ['防災ラジオ'] : [], scope.citizen ? ['市民の目撃受付'] : []).join('・');
+  const sc = scopeText(scope, rm.provider);
   rm.posts.push({id:uid(), role:'system', kind:'system', at:now,
     text:`捜索ルームを作成しました（家族の意向を確認済み${rm.confirmedWith ? '：' + rm.confirmedWith : ''}）。\n公開する項目：${pubs}\n公開範囲：${sc}`});
   if(rep){ rep.status = 'room'; rep.roomId = rm.id; }
@@ -981,6 +1135,7 @@ VIEWS.room = function(id){
   const role = S.role, r = reg(rm.registrantId), active = rm.status === 'active';
   if(role === 'citizen') return guard('市民の方は捜索ルームを見ることはできません（目撃情報の送信のみ）。');
   if(role === 'family' && rm.registrantId !== S.familyOf) return guard('ご自身の家族のルームだけを見ることができます。');
+  if(role === 'provider' && !providerRoomOK(rm)) return guard(active ? 'このルームは協力事業所への依頼がないため、見ることができません。' : 'この捜索は終了しました。ご協力ありがとうございました。');
   const canRecord = CAN_SEE_REG.includes(role);
   if(!active && !canRecord){
     return `${backBtn()}<div class="card"><span class="badge badge-done">発見・保護（終了）</span>
@@ -988,11 +1143,13 @@ VIEWS.room = function(id){
   }
   const posts = visiblePosts(rm);
   const located = locatedPosts(rm);
-  const numOf = p => { const i = located.indexOf(p); return i >= 0 ? i + 1 : null; };
+  const numOf = p => { const x = located.find(y => y.p === p); return x ? x.num : null; };
+  const founds = active ? foundPosts(rm) : [];
   hooks.push(() => mountRoomMap(rm, 'room-map', {pickable:active}));
 
   let actions = '';
   if(active && role === 'houkatsu') actions += `<button class="btn btn-primary" onclick="askClose('${rm.id}')">✅ 発見・保護（ルームを終了）</button>`;
+  if(active && role === 'provider') actions += `<button class="btn btn-primary" onclick="askFound('${rm.id}')">✅ 発見・保護しました（包括へ報告）</button>`;
   if(active && role === 'kiki' && rm.scope.radio) actions += `<button class="btn btn-orange" onclick="go('radio','${rm.id}')">📻 放送文を作る</button>`;
   if(!active && canRecord) actions += `<button class="btn btn-primary" onclick="go('record','${rm.id}')">対応記録を見る・コピー</button>`;
 
@@ -1003,10 +1160,11 @@ VIEWS.room = function(id){
       <div>経過時間 <span class="big" data-since="${rm.missingAt}"></span></div>
       <div class="note">認知症の行方不明者の約9割は3日以内に発見されています（警察庁データ）</div>
     </div>` : `<div class="notice notice-gray">${fmtDT(rm.closedAt)} に発見・保護により終了しました（所要 ${fmtDur(rm.closedAt - rm.missingAt, false)}）。</div>`}
+  ${founds.map(p => `<div class="notice notice-found">✅ ${esc(provName(p.providerId))}から「発見・保護しました」の報告があります（${fmtShort(p.at)}）。${role === 'houkatsu' ? '状況を確認して、ルームを終了してください。' : 'ルームの終了は包括が行います。'}</div>`).join('')}
   ${actions ? `<div class="btn-row" style="margin:0 0 14px">${actions}</div>` : ''}
   <div class="grid2">
     <div>
-      <section class="card">${publicCard(rm, false)}
+      <section class="card">${role === 'provider' ? providerCard(rm) : publicCard(rm, false)}
         ${canRecord ? `<details class="reg"><summary>あゆみネット事前登録情報 🔒（包括・長寿介護課のみ）</summary>${regInfo(r)}</details>` : ''}
       </section>
       <section class="card">
@@ -1016,7 +1174,7 @@ VIEWS.room = function(id){
           <span><span class="pin pin-last">最</span>最終目撃地点</span>
           <span><span class="pin pin-sight">1</span>目撃情報（時刻順）</span>
           <span><span class="pin pin-post">2</span>場所つき投稿</span>
-          <span><span class="pin pin-place">馴</span>馴染みの場所</span>
+          ${role !== 'provider' || rm.consent.places || isDetailProvider(rm) ? '<span><span class="pin pin-place">馴</span>馴染みの場所</span>' : ''}
         </div>
         ${rm.lastSeen && rm.lastSeen.label ? `<p class="small muted" style="margin:6px 0 0">最終目撃：${esc(rm.lastSeen.label)}</p>` : ''}
       </section>
@@ -1036,23 +1194,31 @@ function postHTML(rm, p, num){
   const isHou = S.role === 'houkatsu';
   const canHide = isHou && p.kind !== 'system' && rm.status === 'active';
   let head = `<span class="rlabel">${esc(role.tag)}</span>`;
+  if(p.role === 'provider') head += `<span class="prov-name">${esc(provName(p.providerId))}</span>`;
+  if(p.kind === 'found') head += `<b class="found-title">✅ 発見・保護の報告</b>`;
   if(p.kind === 'sighting') head += `<b style="color:#0b7285">👀 目撃情報</b>`;
   if(p.kind === 'radio') head += `<b style="color:#d9480f">📻 防災ラジオ</b>`;
   head += `<span>${fmtShort(p.at)}</span>`;
   if(p.hidden) head += `<span class="badge badge-priv">非表示中（包括にだけ見えています）</span>`;
+  if(S.role !== 'provider' && provRequested(rm) && AGENCY.includes(p.role) && p.share) head += `<span class="share-tag">🏢 事業所にも共有</span>`;
   if(canHide) head += `<button class="hide-btn" onclick="toggleHide('${rm.id}','${p.id}')">${p.hidden ? '再表示する' : '非表示にする'}</button>`;
   let body = `<div class="post-body">${esc(p.text)}</div>`;
   if(p.kind === 'sighting') body += `<div class="small muted">見かけた時刻：${fmtShort(p.seenAt || p.at)}${p.place ? '／目印：' + esc(p.place) : ''}</div>`;
   if(num) body += `<div class="loc">📍 地図のピン ${num}</div>`;
   if(p.detail) body += `<details><summary>放送文を見る</summary><div class="post-body">${esc(p.detail)}</div></details>`;
-  return `<li class="post ${p.kind === 'system' ? 'is-system' : ''} ${p.hidden ? 'is-hidden' : ''}" style="${roleStyle(p.role in ROLES ? p.role : 'system')}">
+  return `<li class="post ${p.kind === 'system' ? 'is-system' : ''} ${p.kind === 'found' ? 'is-found' : ''} ${p.hidden ? 'is-hidden' : ''}" style="${roleStyle(p.role in ROLES ? p.role : 'system')}">
     <div class="post-head">${head}</div>${body}</li>`;
 }
 
 function composerHTML(rm){
+  const isProv = S.role === 'provider';
+  const who = isProv ? `協力事業所（${esc(curProvider().name)}）` : esc(ROLES[S.role].tag);
+  const share = AGENCY.includes(S.role) && provRequested(rm)
+    ? `<label class="check"><input type="checkbox" id="p-share" ${SHARE_DEFAULT[S.role] ? 'checked' : ''}><span>協力事業所にも見せる<small>オフにすると、関係機関と家族だけが見られます</small></span></label>` : '';
   return `<form class="composer" onsubmit="submitPost(event,'${rm.id}')">
-    <label class="field" for="p-text" style="margin-top:0">「<span style="color:${ROLES[S.role].color}">${esc(ROLES[S.role].tag)}</span>」として投稿</label>
-    <textarea id="p-text" required placeholder="状況や連絡事項を書いてください"></textarea>
+    <label class="field" for="p-text" style="margin-top:0">「<span style="color:${ROLES[S.role].color}">${who}</span>」として投稿</label>
+    <textarea id="p-text" required placeholder="${isProv ? '例：送迎ルートで〇〇方面を確認します／職員2名で△△周辺を見ます' : '状況や連絡事項を書いてください'}"></textarea>
+    ${share}
     <p class="pick-label" id="pick-label">📍 地図をタップすると、投稿に場所を添えられます（任意）</p>
     <div class="btn-row"><button class="btn btn-primary" type="submit">投稿する</button></div>
   </form>`;
@@ -1062,9 +1228,23 @@ function submitPost(e, id){
   const rm = getRoom(id), text = $('p-text').value.trim();
   if(!text) return;
   const p = {id:uid(), role:S.role, kind:'post', at:Date.now(), text};
+  if(S.role === 'provider') p.providerId = S.providerAs;
+  if($('p-share')) p.share = $('p-share').checked;
   if(roomPick){ p.lat = roomPick.lat; p.lng = roomPick.lng; }
   rm.posts.push(p); save(); render();
   toast('投稿しました');
+}
+function askFound(id){
+  askConfirm({title:'「発見・保護しました」を報告しますか？',
+    msg:'報告は包括のタイムラインに目立つ形で表示されます。ルームの終了は包括が行います。\n※本人を保護したら、まず110番と包括へ電話で連絡してください。',
+    input:'保護したときの状況（場所・本人の様子など）', ok:'報告する'}, note => {
+    const rm = getRoom(id);
+    if(!providerRoomOK(rm)){ toast('このルームは終了しています'); render(); return; }
+    const p = {id:uid(), role:'provider', providerId:S.providerAs, kind:'found', at:Date.now(), text:note || '本人を発見・保護しました。'};
+    if(roomPick){ p.lat = roomPick.lat; p.lng = roomPick.lng; }
+    rm.posts.push(p); save(); render();
+    toast('包括へ「発見・保護しました」を報告しました');
+  });
 }
 function toggleHide(rid, pid){
   if(S.role !== 'houkatsu') return;
@@ -1126,7 +1306,7 @@ VIEWS.radio = function(id){
 function updateRadio(id){ const rm = getRoom(id); $('rd-text').value = radioText(rm, $('rd-area').value); }
 function markBroadcast(id){
   const rm = getRoom(id), key = $('rd-area').value, label = areaLabel(key), text = $('rd-text').value.trim();
-  rm.posts.push({id:uid(), role:'kiki', kind:'radio', at:Date.now(), area:label, text:`防災ラジオで放送しました（範囲：${label}）`, detail:text});
+  rm.posts.push({id:uid(), role:'kiki', kind:'radio', share:true, at:Date.now(), area:label, text:`防災ラジオで放送しました（範囲：${label}）`, detail:text});
   save(); toast(`放送済みとして記録しました（${label}）`); render();
 }
 
@@ -1152,7 +1332,7 @@ VIEWS.sight = function(id){
     <input type="text" id="s-mark" placeholder="例：〇〇の交差点、バス停の近く">
     <label class="field" for="s-memo">様子のメモ</label>
     <textarea id="s-memo" placeholder="例：北の方へゆっくり歩いていた、帽子をかぶっていた"></textarea>
-    <p class="small muted">送った内容は地域包括支援センターなどの関係機関に届きます。ほかの方の投稿は表示されません。</p>
+    <p class="small muted">送った内容は地域包括支援センターなどの関係機関${provRequested(rm) ? 'と、協力を依頼された介護事業所' : ''}に届きます。ほかの方の投稿は表示されません。</p>
     <div class="btn-row"><button class="btn btn-primary btn-big" type="submit">送信する</button></div>
   </form>`;
 };
@@ -1175,11 +1355,14 @@ VIEWS.thanks = function(){
 };
 
 /* ---------- 対応記録（包括・長寿介護課のみ） ---------- */
+function scopeText(sc, prov){
+  return ['関係機関'].concat(sc.radio ? ['防災ラジオ'] : [], sc.citizen ? ['市民の目撃受付'] : [], prov && prov.request ? ['協力事業所'] : []).join('・');
+}
 function buildRecord(rm){
   const r = reg(rm.registrantId);
   const cs = rm.consentAtStart || rm.consent, sc = rm.scopeAtStart || rm.scope;
   const pubs = PUB_ITEMS.filter(p => cs[p.key]).map(p => p.label).join('・') || 'なし';
-  const scopes = ['関係機関'].concat(sc.radio ? ['防災ラジオ'] : [], sc.citizen ? ['市民の目撃受付'] : []).join('・');
+  const scopes = scopeText(sc, rm.provider);
   const all = rm.posts.slice().sort((a,b) => a.at - b.at);
   const lines = [];
   lines.push('【対応記録】小林市 見守りお知らせプラットフォーム（デモ・架空データ）');
@@ -1193,17 +1376,20 @@ function buildRecord(rm){
   lines.push(`家族の意向（確認した家族：${rm.confirmedWith || '—'}）`);
   lines.push(`　公開した項目：${pubs}`);
   lines.push(`　公開範囲：${scopes}`);
-  lines.push(`目撃情報：${all.filter(p => p.kind === 'sighting' && !p.hidden).length}件／防災ラジオ放送：${all.filter(p => p.kind === 'radio').length}回／非表示にした投稿：${all.filter(p => p.hidden).length}件`);
+  if(provRequested(rm)) lines.push(`　協力事業所：依頼した（詳しい情報の共有先：${rm.provider.detailId ? provName(rm.provider.detailId) : 'なし'}）`);
+  lines.push(`目撃情報：${all.filter(p => p.kind === 'sighting' && !p.hidden).length}件／協力事業所の書き込み：${all.filter(p => p.role === 'provider' && !p.hidden).length}件／防災ラジオ放送：${all.filter(p => p.kind === 'radio').length}回／非表示にした投稿：${all.filter(p => p.hidden).length}件`);
   lines.push('────────────────');
   lines.push('■ 時系列');
   lines.push(`${fmtShort(rm.missingAt)}　行方不明（家族の通報による）`);
   all.forEach(p => {
-    const who = (ROLES[p.role] || ROLES.system).tag;
+    const who = p.role === 'provider' ? `協力事業所・${provName(p.providerId)}` : (ROLES[p.role] || ROLES.system).tag;
     let t = `${fmtShort(p.at)}　【${who}】`;
+    if(p.kind === 'found') t += '発見・保護の報告：';
     if(p.kind === 'sighting') t += `目撃情報（見かけた時刻 ${fmtClock(p.seenAt || p.at)}${p.place ? '・' + p.place : ''}）`;
     t += p.text.replace(/\n/g, ' ');
     if(p.lat != null) t += `（位置 ${p.lat}, ${p.lng}）`;
     if(p.hidden) t += '　※不適切のため非表示にした投稿';
+    if(provRequested(rm) && AGENCY.includes(p.role) && p.share) t += '　［協力事業所にも共有］';
     lines.push(t);
   });
   return lines.join('\n');
