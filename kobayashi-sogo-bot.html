@@ -26,11 +26,32 @@ header{background:var(--head);color:var(--head-ink);padding:16px 0 14px}
 header h1{font-size:clamp(25px,4.6vw,36px)}
 header p{margin:4px 0 0;font-size:15px;line-height:1.6}
 .tag{display:inline-block;font-size:13px;line-height:1.5;border:1px solid currentColor;border-radius:99px;padding:1px 10px;margin-bottom:6px}
+header .wrap{position:relative}
+header .tag{margin-right:58px}
+.bm-btn{position:absolute;top:-12px;right:max(3vw,16px);width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:none;color:var(--head-ink)}
+.bm-btn:hover,.bm-btn[aria-expanded="true"]{background:#FFFFFF80}
+.bm-btn svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;fill:none}
+.bm-menu{position:absolute;top:38px;right:max(3vw,16px);z-index:100;width:min(320px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px #0F5C9426;padding:6px 0}
+.bm-menu[hidden]{display:none}
+.bm-item{display:flex;align-items:center;width:100%;min-height:48px;padding:10px 18px;border:0;background:none;font-size:16px;font-weight:700;line-height:1.4;color:var(--ink);text-align:left;text-decoration:none}
+.bm-item:hover,.bm-item:focus-visible{background:var(--bot);color:var(--main)}
+.bm-item:focus-visible{outline-offset:-3px}
+.bm-sep{margin:6px 0;border:0;border-top:1px solid var(--line)}
+.bm-about{font-size:13px;font-weight:400;color:var(--sub)}
+.cat span i{font-style:normal;display:inline-block}
 </style>
 <header><div class="wrap">
   <span class="tag">非公式・個人制作</span>
   <h1><span class="nw">こばやし</span> <span class="nw">まるごと</span><span class="nw">案内ボット</span></h1>
   <p>小林市ホームページの情報をもとに、暮らしの手続きと窓口をご案内します。</p>
+  <button class="bm-btn" id="bm-btn" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="bm-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav class="bm-menu" id="bm-menu" aria-label="サイトメニュー" hidden>
+    <button class="bm-item" id="bm-reset" type="button">最初の画面に戻る</button>
+    <a class="bm-item" href="https://sonosann-webai.net/kobayashi-bot.html" target="_blank" rel="noopener">くらしと介護の案内ボット<span class="vh">(別のタブで開きます)</span></a>
+    <a class="bm-item" href="https://support-navi-kobayashi.vercel.app/#kayoi" target="_blank" rel="noopener">サポートナビ小林市<span class="vh">(別のタブで開きます)</span></a>
+    <hr class="bm-sep">
+    <a class="bm-item bm-about" href="https://sonosann-webai.net/" target="_blank" rel="noopener">このサイトについて(運営:sonosann Web&amp;AIサポート)<span class="vh">(別のタブで開きます)</span></a>
+  </nav>
 </div></header>
 
 <style>
@@ -247,9 +268,17 @@ function pick(t){if(showCat(t))return;const e=KB.find(x=>x.t===t);if(e){add('me'
 function greet(){add('bot','<h2>こんにちは</h2><p>小林市のことで、知りたいことを入力してください。「引っ越してきた」「フライパンは何ごみ?」のような、ふだんの言葉で大丈夫です。</p>'+chips(['引っ越してきました','ごみの収集日を知りたい','モバイルバッテリーは何ごみ?','赤ちゃんが生まれた','家族が亡くなったときの手続き','避難所を知りたい','小林市に移住したい',...(today()<='2026-12-27'?['知事選挙の期日前投票']:[])]))}
 $('#f').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#q').value;$('#q').value='';ask(v)});
 log.addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(b)pick(b.dataset.t)});
-$('#cats').innerHTML=CATS.map(c=>`<button class="cat" type="button" data-t="${esc(c[1])}"><b>${esc(c[1])}</b><span>${esc(c[2])}</span></button>`).join('');
+$('#cats').innerHTML=CATS.map(c=>`<button class="cat" type="button" data-t="${esc(c[1])}"><b>${esc(c[1])}</b><span>${c[2].split('・').map((x,i,a)=>`<i>${esc(x)}${i<a.length-1?'・':''}</i>`).join('')}</span></button>`).join('');
 $('#cats').addEventListener('click',ev=>{const b=ev.target.closest('.cat');if(b){pick(b.dataset.t);if(innerWidth<=860)$('.chat').scrollIntoView({block:'start'})}});
-$('#reset').addEventListener('click',()=>{log.innerHTML='';$('#q').value='';greet();log.scrollTop=0;$('.chat').scrollIntoView({block:'nearest'})});
+const reset=()=>{log.innerHTML='';$('#q').value='';greet();log.scrollTop=0;$('.chat').scrollIntoView({block:'nearest'})};
+$('#reset').addEventListener('click',reset);
+/* ヘッダーメニュー */
+const mb=$('#bm-btn'),mm=$('#bm-menu');
+const setOpen=o=>{mm.hidden=!o;mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'メニューを閉じる':'メニューを開く')};
+mb.addEventListener('click',()=>setOpen(mm.hidden));
+mm.addEventListener('click',ev=>{if(!ev.target.closest('.bm-item'))return;setOpen(false);if(ev.target.closest('#bm-reset')){reset();window.scrollTo(0,0)}});
+document.addEventListener('click',ev=>{if(!mm.hidden&&!mm.contains(ev.target)&&!mb.contains(ev.target))setOpen(false)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!mm.hidden){setOpen(false);mb.focus()}});
 greet();log.scrollTop=0;
 window.__t=q=>{const g=grams(q),n=norm(q);return KB.map(e=>[e.t,+scoreKB(e,n,g).toFixed(1)]).sort((a,b)=>b[1]-a[1]).slice(0,3)};
 }
