@@ -17,6 +17,9 @@
   --indigo:#2A2846;
   --indigo-light:#EDEFF5;
   --yellow:#FBC94A;
+  --yellow-dark:#BF830A;
+  --yellow-light:#FFF8E1;
+  --yellow-line:#F3DFA2;
   --ink:#1B2B26;
   --ink-soft:#4B5D57;
   --ink-mute:#7C8C86;
@@ -291,6 +294,8 @@ button.service-cta{border:1px solid rgba(27,43,38,.08);font:inherit;font-weight:
 .card-pink .service-icon{background:var(--pink);}
 .card-indigo{background:var(--indigo-light);}
 .card-indigo .service-icon{background:var(--indigo);}
+.card-yellow{background:var(--yellow-light);border-color:var(--yellow-line);}
+.card-yellow .service-icon{background:var(--yellow-dark);}
 
 /* ---------- App example ---------- */
 .app-example{background:var(--green-lighter);}
@@ -525,6 +530,7 @@ button.service-cta{border:1px solid rgba(27,43,38,.08);font:inherit;font-weight:
 .free-grid-3{grid-template-columns:repeat(3,1fr);}
 .free-grid-2{grid-template-columns:repeat(2,1fr);}
 .free-grid .service-card{border-color:rgba(27,43,38,.06);}
+.free-grid .service-card.card-yellow{border-color:var(--yellow-line);}
 .free-card-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
 .free-card-tags .tag{margin-bottom:0;background:#fff;}
 .free-card-tags .tag-gift{background:var(--pink-light);color:var(--pink-dark);box-shadow:inset 0 0 0 1px var(--pink);}
