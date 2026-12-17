@@ -51,7 +51,7 @@ header .tag{margin-right:58px}
   <p>小林市ホームページの情報をもとに、AIが暮らしの手続きと窓口をご案内します。</p>
   <button class="bm-btn" id="bm-btn" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="bm-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav class="bm-menu" id="bm-menu" aria-label="サイトメニュー" hidden>
-    <button class="bm-item" id="bm-reset" type="button">最初の画面に戻る</button>
+    <button class="bm-item" id="bm-reset" type="button">会話を消して最初に戻る</button>
     <a class="bm-item" href="kobayashi-sogo-bot.html">検索で探す(AIなし)</a>
     <a class="bm-item" href="https://sonosann-webai.net/kobayashi-bot.html" target="_blank" rel="noopener">くらしと介護の案内ボット<span class="vh">(別のタブで開きます)</span></a>
     <a class="bm-item" href="https://support-navi-kobayashi.vercel.app/#kayoi" target="_blank" rel="noopener">サポートナビ小林市<span class="vh">(別のタブで開きます)</span></a>
@@ -110,7 +110,7 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
   <aside class="side">
     <h2>分野から探す</h2>
     <div class="cats" id="cats"></div>
-    <button class="reset" id="reset" type="button">最初の画面に戻る</button>
+    <button class="reset" id="reset" type="button">会話を消して最初に戻る</button>
   </aside>
 </main>
 
@@ -125,7 +125,7 @@ footer p{margin:0 0 8px;max-width:72ch}
   <p>情報元:<a href="https://www.city.kobayashi.lg.jp/" target="_blank" rel="noopener">小林市ホームページ</a><br>制作:<a href="https://sonosann-webai.net/" target="_blank" rel="noopener">sonosann Web&amp;AIサポート</a></p>
 </div></footer>
 
-<script src="kb/kobayashi-sogo-kb.js?v=20261217"></script>
+<script src="kb/kobayashi-sogo-kb.js?v=20261217b"></script>
 <script>
 {
 const {DATA,B,T,KB,G,U,norm,grams,scoreKB,PG,searchPages,GRE,gomiCore,gomiFind,gomiInText}=window.KOBAYASHI_SOGO;
