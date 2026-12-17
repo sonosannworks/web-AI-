@@ -53,7 +53,7 @@ header .tag{margin-right:58px}
   <nav class="bm-menu" id="bm-menu" aria-label="サイトメニュー" hidden>
     <button class="bm-item" id="bm-reset" type="button">会話を消して最初に戻る</button>
     <a class="bm-item" href="kobayashi-sogo-bot.html">検索で探す(AIなし)</a>
-    <a class="bm-item" href="https://sonosann-webai.net/kobayashi-bot.html" target="_blank" rel="noopener">くらしと介護の案内ボット<span class="vh">(別のタブで開きます)</span></a>
+    <a class="bm-item" href="https://sonosann-webai.net/kobayashi-bot.html" target="_blank" rel="noopener">小林 介護・医療・福祉 案内ボット<span class="vh">(別のタブで開きます)</span></a>
     <a class="bm-item" href="https://support-navi-kobayashi.vercel.app/#kayoi" target="_blank" rel="noopener">サポートナビ小林市<span class="vh">(別のタブで開きます)</span></a>
     <hr class="bm-sep">
     <a class="bm-item bm-about" href="https://sonosann-webai.net/" target="_blank" rel="noopener">このサイトについて(運営:sonosann Web&amp;AIサポート)<span class="vh">(別のタブで開きます)</span></a>
@@ -156,7 +156,7 @@ function answer(e,others,text){
     if(e.d&&e.d<'2024')h+=`<div class="old">元のページは${ymd(e.d)}の更新です。今と違う場合があるので、窓口で確かめると安心です。</div>`;
     h+=(e.xs||[]).map(([w,n,u])=>`<div class="src">${esc(w)}の出典:${A(u,n)}</div>`).join('');
   }
-  if(e.c==='fukushi')h+=`<div class="src">介護や福祉のくわしい相談先は ${A('https://sonosann-webai.net/kobayashi-bot.html','くらしと介護の案内ボット')} でも探せます。</div>`;
+  if(e.c==='fukushi')h+=`<div class="src">介護や福祉のくわしい相談先は ${A('https://sonosann-webai.net/kobayashi-bot.html','小林 介護・医療・福祉 案内ボット')} でも探せます。</div>`;
   const rel=[...new Set((others||[]).concat(e.rel||[]))].filter(t=>t!==e.t).slice(0,5);
   if(rel.length)h+='<h3>こちらもどうぞ</h3>'+chips(rel);
   if(text){const sk=new Set([B+e.u,...(e.ex||[]).map(x=>B+x[1])]);const pg=searchPages(text,3,sk);if(pg.length)h+='<h3>市ホームページの関連ページ</h3>'+pagesHTML(pg)}
