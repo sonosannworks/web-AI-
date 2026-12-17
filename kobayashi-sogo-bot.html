@@ -39,10 +39,14 @@ header .tag{margin-right:58px}
 .bm-sep{margin:6px 0;border:0;border-top:1px solid var(--line)}
 .bm-about{font-size:13px;font-weight:400;color:var(--sub)}
 .cat span i{font-style:normal;display:inline-block}
+.chatcol{min-width:0}
+.ver-badge{display:inline-block;vertical-align:middle;font:700 14px/1.5 "BIZ UDPGothic",sans-serif;background:#fff;color:var(--main);border:1.5px solid var(--main);border-radius:99px;padding:1px 11px;white-space:nowrap}
+.aibar{display:flex;justify-content:flex-end;margin:4px 0 0}
+.aibar a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;white-space:nowrap;color:var(--main)}
 </style>
 <header><div class="wrap">
   <span class="tag">非公式・個人制作</span>
-  <h1><span class="nw">こばやし</span> <span class="nw">まるごと</span><span class="nw">案内ボット</span></h1>
+  <h1><span class="nw">こばやし</span> <span class="nw">まるごと</span><span class="nw">案内ボット</span> <span class="ver-badge">FAQ版</span></h1>
   <p>小林市ホームページの情報をもとに、暮らしの手続きと窓口をご案内します。</p>
   <button class="bm-btn" id="bm-btn" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="bm-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav class="bm-menu" id="bm-menu" aria-label="サイトメニュー" hidden>
@@ -94,6 +98,7 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 @media(max-width:420px){.msg{padding:12px 13px}#log{padding:12px}}
 </style>
 <main class="wrap main">
+  <div class="chatcol">
   <section class="chat" aria-label="チャット">
     <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="会話"></div>
     <form id="f">
@@ -102,6 +107,10 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
       <button id="send" type="submit">送信</button>
     </form>
   </section>
+  <div class="aibar">
+    <a href="kobayashi-sogo-bot-ai.html">AIに相談する(デモ)はこちら</a>
+  </div>
+  </div>
   <aside class="side">
     <h2>分野から探す</h2>
     <div class="cats" id="cats"></div>

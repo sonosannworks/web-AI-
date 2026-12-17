@@ -44,6 +44,9 @@ header .tag{margin-right:58px}
 @keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
 #send:disabled{opacity:.5;cursor:wait}
 .cat span i{font-style:normal;display:inline-block}
+.chatcol{min-width:0}
+.aibar{display:flex;justify-content:flex-end;margin:4px 0 0}
+.aibar a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;white-space:nowrap;color:var(--main)}
 </style>
 <header><div class="wrap">
   <span class="tag">非公式・個人制作</span>
@@ -99,6 +102,7 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 @media(max-width:420px){.msg{padding:12px 13px}#log{padding:12px}}
 </style>
 <main class="wrap main">
+  <div class="chatcol">
   <section class="chat" aria-label="チャット">
     <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="会話"></div>
     <form id="f">
@@ -107,6 +111,10 @@ form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
       <button id="send" type="submit">送信</button>
     </form>
   </section>
+  <div class="aibar">
+    <a href="kobayashi-sogo-bot.html">検索版(FAQ版)で探す</a>
+  </div>
+  </div>
   <aside class="side">
     <h2>分野から探す</h2>
     <div class="cats" id="cats"></div>
