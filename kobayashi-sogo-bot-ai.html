@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#C3E4F7">
+<title>こばやし まるごと案内ボット AI回答版(デモ)</title>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light only;--bg:#F4FAFE;--ink:#17293A;--sub:#486074;--main:#0F5C94;--card:#FFFFFF;--line:#C6DFF0;--field:#5B91B7;--acc:#1F78B4;--acc-ink:#FFFFFF;--head:#C3E4F7;--head-ink:#123A5A;--bot:#E6F3FC;--me:#0F5C94;--sos-bg:#FFF1ED;--sos-line:#D8573F;--sos-ink:#B93A26}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "BIZ UDPGothic","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Maru Gothic","BIZ UDPGothic","Hiragino Maru Gothic ProN",sans-serif;line-height:1.3;margin:0}
+a{color:var(--main)}button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(3vw,16px)}
+.nw{display:inline-block}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--head);color:var(--head-ink);padding:16px 0 14px}
+header h1{font-size:clamp(25px,4.6vw,36px)}
+header p{margin:4px 0 0;font-size:15px;line-height:1.6}
+.tag{display:inline-block;font-size:13px;line-height:1.5;border:1px solid currentColor;border-radius:99px;padding:1px 10px;margin-bottom:6px}
+header .wrap{position:relative}
+header .tag{margin-right:58px}
+.bm-btn{position:absolute;top:-12px;right:max(3vw,16px);width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:none;color:var(--head-ink)}
+.bm-btn:hover,.bm-btn[aria-expanded="true"]{background:#FFFFFF80}
+.bm-btn svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;fill:none}
+.bm-menu{position:absolute;top:38px;right:max(3vw,16px);z-index:100;width:min(320px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px #0F5C9426;padding:6px 0}
+.bm-menu[hidden]{display:none}
+.bm-item{display:flex;align-items:center;width:100%;min-height:48px;padding:10px 18px;border:0;background:none;font-size:16px;font-weight:700;line-height:1.4;color:var(--ink);text-align:left;text-decoration:none}
+.bm-item:hover,.bm-item:focus-visible{background:var(--bot);color:var(--main)}
+.bm-item:focus-visible{outline-offset:-3px}
+.bm-sep{margin:6px 0;border:0;border-top:1px solid var(--line)}
+.bm-about{font-size:13px;font-weight:400;color:var(--sub)}
+.ai-badge{display:inline-block;vertical-align:middle;font:700 14px/1.5 "BIZ UDPGothic",sans-serif;background:var(--main);color:#fff;border-radius:99px;padding:2px 12px;white-space:nowrap}
+.ai{white-space:pre-wrap}
+.msg h3:first-child{margin-top:0}
+.wait i{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:var(--main);animation:bl 1.2s infinite}.wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s;margin-right:10px}
+@keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+#send:disabled{opacity:.5;cursor:wait}
+.cat span i{font-style:normal;display:inline-block}
+</style>
+<header><div class="wrap">
+  <span class="tag">非公式・個人制作</span>
+  <h1><span class="nw">こばやし</span> <span class="nw">まるごと</span><span class="nw">案内ボット</span> <span class="ai-badge">AI回答版(デモ)</span></h1>
+  <p>小林市ホームページの情報をもとに、AIが暮らしの手続きと窓口をご案内します。</p>
+  <button class="bm-btn" id="bm-btn" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="bm-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav class="bm-menu" id="bm-menu" aria-label="サイトメニュー" hidden>
+    <button class="bm-item" id="bm-reset" type="button">最初の画面に戻る</button>
+    <a class="bm-item" href="kobayashi-sogo-bot.html">検索で探す(AIなし)</a>
+    <a class="bm-item" href="https://sonosann-webai.net/kobayashi-bot.html" target="_blank" rel="noopener">くらしと介護の案内ボット<span class="vh">(別のタブで開きます)</span></a>
+    <a class="bm-item" href="https://support-navi-kobayashi.vercel.app/#kayoi" target="_blank" rel="noopener">サポートナビ小林市<span class="vh">(別のタブで開きます)</span></a>
+    <hr class="bm-sep">
+    <a class="bm-item bm-about" href="https://sonosann-webai.net/" target="_blank" rel="noopener">このサイトについて(運営:sonosann Web&amp;AIサポート)<span class="vh">(別のタブで開きます)</span></a>
+  </nav>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding-top:18px;padding-bottom:28px;align-items:start}
+.chat{background:var(--card);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;height:min(78vh,760px);min-height:460px;overflow:hidden}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.msg{max-width:94%;padding:12px 16px;border-radius:16px;overflow-wrap:anywhere}
+.bot{background:var(--bot);border-top-left-radius:4px;align-self:flex-start}
+.me{background:var(--me);color:#fff;border-top-right-radius:4px;align-self:flex-end}
+.msg h2{font-size:19px;color:var(--main);margin-bottom:6px}
+.msg h3{font-size:16px;color:var(--main);margin:12px 0 4px}
+.msg p{margin:0 0 4px}
+.msg ul{margin:6px 0;padding-left:1.2em}.msg li{margin:4px 0}
+.tel{display:grid;gap:6px;margin:10px 0 6px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:16px;line-height:1.5}
+.tel div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;align-items:center}
+.ph{font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;min-height:36px}
+.src{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.6}
+.old{font-size:14px;background:#fff;border:1px dashed var(--field);border-radius:8px;padding:6px 10px;margin-top:8px;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{font-size:15px;line-height:1.4;text-align:left;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--main);background:var(--card);color:var(--main)}
+.chip:hover{background:var(--main);color:#fff}
+.pages{list-style:none;padding:0!important;margin:4px 0!important;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.pages li{margin:0;padding:8px 14px;border-top:1px solid var(--line);line-height:1.5;font-size:16px}.pages li:first-child{border-top:0}
+.pages small{display:block;font-size:13px;color:var(--sub)}
+.gomi{font-size:20px;font-weight:700;background:var(--card);border:2px solid var(--acc);border-radius:10px;padding:8px 14px;margin:6px 0;line-height:1.5}
+.sos{background:var(--sos-bg);border:2px solid var(--sos-line)}.sos h2{color:var(--sos-ink)}.sos .ph{color:var(--sos-ink)}
+.big{display:flex;align-items:center;justify-content:center;min-height:56px;margin:8px 0;border-radius:14px;background:var(--sos-ink);color:#fff;font-size:21px;font-weight:700;text-decoration:none}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#q{flex:1;font:inherit;min-height:50px;padding:8px 14px;border:2px solid var(--field);border-radius:12px;background:var(--card);color:var(--ink)}
+#send{font-weight:700;min-width:76px;min-height:50px;border:0;border-radius:12px;background:var(--acc);color:var(--acc-ink)}
+.side h2{font-size:19px;color:var(--main);margin:2px 0 10px}
+.cats{display:grid;gap:8px}
+.cat{text-align:left;min-height:50px;padding:7px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);line-height:1.45}
+.cat b{display:block;color:var(--main);font-size:16px}.cat span{font-size:13px;color:var(--sub)}
+.cat:hover{border-color:var(--main);background:var(--bot)}
+.reset{margin-top:10px;width:100%;min-height:44px;border:0;background:none;color:var(--main);text-decoration:underline;font-size:15px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.cats{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr))}.chat{height:min(76vh,680px)}}
+@media(max-width:420px){.msg{padding:12px 13px}#log{padding:12px}}
+</style>
+<main class="wrap main">
+  <section class="chat" aria-label="チャット">
+    <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="会話"></div>
+    <form id="f">
+      <label for="q" class="vh">質問を入力</label>
+      <input id="q" autocomplete="off" maxlength="400" placeholder="例:ソファを捨てたい">
+      <button id="send" type="submit">送信</button>
+    </form>
+  </section>
+  <aside class="side">
+    <h2>分野から探す</h2>
+    <div class="cats" id="cats"></div>
+    <button class="reset" id="reset" type="button">最初の画面に戻る</button>
+  </aside>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:14px;color:var(--sub);line-height:1.8}
+footer p{margin:0 0 8px;max-width:72ch}
+</style>
+<footer><div class="wrap">
+  <p>このボットは小林市の公式サービスではありません。小林市ホームページの掲載内容を、2026年12月16日時点で個人が要約したものです。制度・金額・日程は変わることがあります。手続きの前に「元のページ」か担当窓口でご確認ください。</p>
+  <p>入力した質問は、回答を作るためにAI(Anthropic社のClaude)へ送ります。このサイトでは、質問も回答も保存しません。お名前・住所・電話番号・マイナンバーなどは入力しないでください。</p>
+  <p>AIの答えは、まちがうことがあります。大切な手続きは、必ず元のページか窓口で確かめてください。</p>
+  <p>情報元:<a href="https://www.city.kobayashi.lg.jp/" target="_blank" rel="noopener">小林市ホームページ</a><br>制作:<a href="https://sonosann-webai.net/" target="_blank" rel="noopener">sonosann Web&amp;AIサポート</a></p>
+</div></footer>
+
+<script src="kb/kobayashi-sogo-kb.js?v=20261217"></script>
+<script>
+{
+const {DATA,B,T,KB,G,U,norm,grams,scoreKB,PG,searchPages,GRE,gomiCore,gomiFind,gomiInText}=window.KOBAYASHI_SOGO;
+const SUB=DATA.SUB;
+const CATS=[['todoke','届出・証明','引っ越し・住民票・マイナンバー'],['gomi','ごみ・環境・ペット','分別・収集日・犬と猫'],['zei','税金','納め方・納期・証明'],['sumai','水道・住まい','開始と中止・水漏れ・市営住宅'],['kosodate','子育て・教育','妊娠・保育所・手当・学校'],['fukushi','介護・医療・福祉','介護保険・夜間休日・障がい'],['bosai','防災・安全','避難所・防災ラジオ・詐欺'],['iju','移住・空き家','支援金・空き家・ふるさと納税'],['shigoto','しごと・農業','求人・創業・農地'],['kanko','観光・施設・交通','バス・温泉・図書館'],['shisei','市政・相談','窓口・意見・選挙']];
+const $=s=>document.querySelector(s),log=$('#log');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ymd=d=>{const m=String(d).match(/^(\d{4})-?(\d\d)-?(\d\d)$/);return m?`${m[1]}年${+m[2]}月${+m[3]}日`:''};
+const ph=n=>`<a class="ph" href="tel:${esc(n.replace(/\D/g,''))}">${esc(n)}</a>`;
+const A=(u,t)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const telHTML=ks=>'<div class="tel">'+ks.map(k=>`<div><span>${esc(T[k][0])}</span>${ph(T[k][1])}</div>`).join('')+'</div>';
+const chips=l=>'<div class="chips">'+l.map(t=>`<button class="chip" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('')+'</div>';
+const pagesHTML=l=>'<ul class="pages">'+l.map(p=>`<li>${A(p.u,p.t)}<small>${[p.d&&ymd(p.d)+'更新',p.dep&&esc(p.dep)+(p.tel?' '+esc(p.tel):'')].filter(Boolean).join(' / ')}</small></li>`).join('')+'</ul>';
+function add(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;log.appendChild(d);
+  /* 長い答えは、先頭から読めるように質問の位置へ合わせる */
+  const me=[...log.querySelectorAll('.me')].pop();log.scrollTop=cls.includes('me')||!me?log.scrollHeight:me.offsetTop-log.offsetTop-12;return d}
+function secHTML(e){return `<p>${esc(e.lead)}</p>`+e.s.map(s=>`<h3>${esc(s.h)}</h3>`+s.i.map(i=>{
+    const n=i.k?T[i.k][0]:i.n;return `<div class="tel"><div><span>${i.lab?esc(i.lab)+':':''}${esc(n)}${i.tag?'('+esc(i.tag)+')':''}</span>${i.k?ph(T[i.k][1]):''}</div>${(i.d||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}).join('')+
+    (s.src?`<div class="src">出典:${A(s.src[1],s.src[0])}</div>`:'')+(s.note?`<div class="src">${esc(s.note)}</div>`:'')).join('')+`<div class="old">${esc(e.fix)}</div>`}
+function answer(e,others,text){
+  let h=`<h2>${esc(e.t)}</h2>`;
+  if(e.s)h+=secHTML(e);
+  else{
+    h+=`<ul>${e.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+    if(e.until&&today()>e.until)h+=`<div class="old">${esc(e.um||'上の期間は過ぎています。今の受付状況は、元のページか担当窓口で確認してください。')}</div>`;
+    h+=telHTML(e.tel)+`<div class="src">元のページ:${A(U(e.u),'小林市ホームページで確認する')}${e.d?'('+ymd(e.d)+'更新)':''}${(e.ex||[]).map(([n,u])=>'<br>関連:'+A(U(u),n)).join('')}</div>`;
+    if(e.d&&e.d<'2024')h+=`<div class="old">元のページは${ymd(e.d)}の更新です。今と違う場合があるので、窓口で確かめると安心です。</div>`;
+    h+=(e.xs||[]).map(([w,n,u])=>`<div class="src">${esc(w)}の出典:${A(u,n)}</div>`).join('');
+  }
+  if(e.c==='fukushi')h+=`<div class="src">介護や福祉のくわしい相談先は ${A('https://sonosann-webai.net/kobayashi-bot.html','くらしと介護の案内ボット')} でも探せます。</div>`;
+  const rel=[...new Set((others||[]).concat(e.rel||[]))].filter(t=>t!==e.t).slice(0,5);
+  if(rel.length)h+='<h3>こちらもどうぞ</h3>'+chips(rel);
+  if(text){const sk=new Set([B+e.u,...(e.ex||[]).map(x=>B+x[1])]);const pg=searchPages(text,3,sk);if(pg.length)h+='<h3>市ホームページの関連ページ</h3>'+pagesHTML(pg)}
+  add('bot',h);
+}
+const has=(q,l)=>l.some(w=>q.includes(norm(w)));
+const SOS=['意識がない','意識が無','意識がおかしい','息をしていない','息してない','呼吸をしていない','呼吸していない','呼吸がおかしい','呼吸が苦し','呼吸ができ','息が苦し','息苦し','息ができ','胸が痛','胸の痛','胸が苦し','胸が締め付け','人が倒れ','倒れてい','倒れた','動かない人','血が止まら','けいれん','痙攣','ろれつ','救急車','119'];
+const FIRE=['火事','燃えてい','煙が出て','家が燃え'],CRIME=['襲われ','殴られ','泥棒','空き巣','刃物','不審者','110番','ストーカー','行方不明','いなくなった','帰ってこない'];
+const DEAD=['死にたい','消えたい','自殺','生きていたくない','生きるのがつらい','生きるのが辛い'];
+const HOSP=['病院','医者','医院','クリニック','診療所','歯医者','内科','外科','眼科','小児科','皮膚科','耳鼻科','整形','産婦人科'];
+const NIGHT=['夜','休日','日曜','祝日','当番','時間外','年末','正月','急'];
+const IRYO='https://support-navi-kobayashi.vercel.app/iryo-search.html';
+const GI=[];G.forEach(g=>g[1].split(' ').forEach(w=>GI.push([norm(w),g])));GI.sort((a,b)=>b[0].length-a[0].length);
+const gomiSrc=`<div class="src">元のページ:${A(B+'gomi_search/kateigomi/4172.html','市のごみ分別検索')} / ${A(B+'kurashi_tetsuzuki/gomi_recycle/kateigomi/4/10816.html','2026年4月からの見直し')}</div>`;
+const gomiMore='<h3>こちらもどうぞ</h3>'+chips(['ごみの収集日を知りたい','粗大ごみ・清掃工場への持ち込み','ごみの出し方・分別']);
+function gomiShow(f){
+  const top=f[0].s,l=f.filter(x=>top>=7?x.s>=7:x.s===top).map(x=>x.p.g),sh=l.slice(0,8);
+  let h;
+  if(sh.length===1){const g=sh[0];h=`<h2>${esc(g[0])}の出し方</h2><div class="gomi">${esc(g[1])}</div>${g[2]?`<p>${esc(g[2])}</p>`:''}`}
+  else h=`<h2>素材や種類で、分け方が違います</h2><ul class="pages">${sh.map(g=>`<li>${esc(g[0])}:<b>${esc(g[1])}</b>${g[2]?`<small>${esc(g[2])}</small>`:''}</li>`).join('')}</ul>${l.length>8?`<p>ほかに${l.length-8}件あります。品名をくわしく入れると絞り込めます。</p>`:''}`;
+  if(sh.some(g=>/粗大/.test(g[1])))h+='<p>粗大ごみは清掃工場へ直接持ち込みます。</p>';
+  add('bot',h+telHTML(['kankyo'])+gomiSrc+gomiMore);
+}
+
+/* 緊急・つらい気持ちの案内 */
+function urgent(kind){
+  if(kind==='kokoro'){add('bot sos',`<h2>つらい気持ちを、話してくださってありがとうございます</h2><p>ひとりで抱えなくて大丈夫です。いま、話を聞いてくれる人がいます。</p><div class="tel"><div><span>よりそいホットライン(24時間・無料)</span>${ph('0120-279-338')}</div><div><span>いのちの電話(無料)</span>${ph('0120-783-556')}</div><div><span>小林市 健康推進課(平日の昼間)</span>${ph(T.kenko[1])}</div></div><p>今すぐ命の危険があるときは、迷わず119番へ。</p>`);return}
+  if(kind==='fire'){add('bot sos',`<h2>火事は、すぐに119番へ</h2><p>まず安全な場所に逃げてから、通報してください。</p><a class="big" href="tel:119">119番に電話する</a>`);return}
+  if(kind==='119'){add('bot sos',`<h2>命に関わるときは、すぐに119番へ</h2><p>胸の痛み、息苦しさ、意識がない、ひどい出血などは、迷わず救急車を呼んでください。</p><a class="big" href="tel:119">119番に電話する</a><p>自分で受診できる急病なら、時間外急病診療電話案内 ${ph(T.kyubyo[1])}(平日19〜22時、休日9〜12時)へ。</p>`);return}
+  if(kind==='110')add('bot sos',`<h2>身の危険・行方不明は、すぐに110番へ</h2><a class="big" href="tel:110">110番に電話する</a><p>急ぎではない相談は、小林警察署 ${ph('0984-23-0110')} または #9110 へ。</p>`);
+}
+const urgentKind=q=>has(q,DEAD)?'kokoro':has(q,FIRE)?'fire':has(q,SOS)?'119':has(q,CRIME)&&!q.includes('防災')&&!q.includes('めーる')?'110':'';
+
+/* ===== AI回答 ===== */
+const API_URL='https://web-ai-support.vercel.app/api/kobayashi-sogo-chat'; /* AIを呼ぶ先 */
+const history=[]; /* 会話(この画面の中だけで持つ。保存しない) */
+let busy=false,gen=0; /* gen:「最初の画面に戻る」で増やす。戻す前の質問の答えは表示しない */
+const setBusy=b=>{busy=b;$('#send').disabled=b};
+const remember=(u,a)=>history.push({role:'user',content:u.slice(0,500)},{role:'assistant',content:a.slice(0,500)});
+function aiBubble(raw,r,prev){
+  const d=add('bot','<div class="ai"></div>');d.firstChild.textContent=r.answer; /* AIの文は文字として入れる(HTMLとして解釈しない) */
+  const tp=r.topics.map(id=>KB.find(e=>e.id===id)).filter(Boolean);let h='';
+  if(r.gomi){const l=gomiInText(raw,prev).slice(0,8);if(l.length)h+='<h3>市のごみ分別検索では</h3><ul class="pages">'+l.map(g=>`<li>${esc(g[0])}:<b>${esc(g[1])}</b>${g[2]?`<small>${esc(g[2])}</small>`:''}</li>`).join('')+'</ul>'+gomiSrc}
+  tp.forEach(e=>{
+    h+=`<h3>${esc(e.t)}</h3>`+(e.s?secHTML(e).replace(/^<p>.*?<\/p>/,''):telHTML(e.tel)+(e.until&&today()>e.until?`<div class="old">${esc(e.um||'この案内の期間は過ぎています。今の受付状況は、元のページか担当窓口で確認してください。')}</div>`:'')+
+      `<div class="src">元のページ:${A(U(e.u),'小林市ホームページで確認する')}${e.d?'('+ymd(e.d)+'更新)':''}${(e.ex||[]).map(([n,u])=>'<br>関連:'+A(U(u),n)).join('')}</div>`+(e.xs||[]).map(([w,n,u])=>`<div class="src">${esc(w)}の出典:${A(u,n)}</div>`).join(''))});
+  if(r.card==='iryo')h+=`<h3>医療機関を探す</h3><p>${A(IRYO,'医療機関検索ページを開く')}</p>`;
+  const pg=r.pages.filter(p=>p&&typeof p.t==='string'&&String(p.u).startsWith(B));
+  if(pg.length)h+='<h3>市ホームページの関連ページ</h3>'+pagesHTML(pg);
+  if(h)h+='<div class="old">AIの答えはまちがうことがあります。手続きの前に、元のページか窓口でご確認ください。</div>';
+  const rel=[...new Set(tp.flatMap(e=>e.rel||[]))].filter(x=>!tp.some(e=>e.t===x)).slice(0,4);
+  if(rel.length)h+='<h3>こちらもどうぞ</h3>'+chips(rel);
+  d.insertAdjacentHTML('beforeend',h);
+  const me=[...log.querySelectorAll('.me')].pop();if(me)log.scrollTop=me.offsetTop-log.offsetTop-12; /* 質問の位置から読めるように */
+}
+async function ask(text){
+  const raw=text.trim();if(!raw||busy)return;add('me',esc(raw));const q=norm(raw);
+  const k=urgentKind(q);if(k){urgent(k);if(k!=='110')return} /* 緊急の言葉は、AIを待たずに案内する */
+  const prev=(history.filter(m=>m.role==='user').pop()||{}).content||'';
+  const wait=add('bot wait','<p><i></i><i></i><i></i>考えています…</p>');setBusy(true);const g=gen;let r=null,limit='';
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[...history,{role:'user',content:raw.slice(0,500)}].slice(-12)}),signal:ctl.signal});
+    const j=await res.json();
+    if(res.status===429)limit=j.limit==='all'?'本日のAI回答は、全体の利用上限に達しました。':'本日のAI回答の利用回数(1日20回)に達しました。';
+    else if(res.ok&&typeof j.answer==='string'&&j.answer)r={answer:j.answer,topics:Array.isArray(j.topics)?j.topics:[],pages:Array.isArray(j.pages)?j.pages:[],card:j.card,gomi:j.gomi===true};
+  }catch(e){}
+  clearTimeout(tm);if(g!==gen)return;wait.remove();setBusy(false);
+  if(r){remember(raw,r.answer);if(['119','110','kokoro'].includes(r.card)&&r.card!==k)urgent(r.card);aiBubble(raw,r,prev);return}
+  add('bot',`<p>${limit||'いまAIで答えられないため、'}検索型でご案内します。</p>`);
+  faqAsk(raw);
+}
+/* ===== 検索型(AIが使えないとき) ===== */
+function faqAsk(raw){
+  const q=norm(raw);
+  if(/^(こんにちは|こんばんは|おはよう|はじめまして|てすと)/.test(q)){add('bot','<p>こんにちは。小林市の暮らしのことで、知りたいことを入力してください。</p>'+chips(['引っ越してきました','ごみの収集日を知りたい','どこに相談したらいい?']));return}
+  if(/^(ありがと|助かりました|わかりました|了解)/.test(q)){add('bot','<p>どういたしまして。ほかにも知りたいことがあれば、いつでも入力してください。</p>');return}
+  /* ごみの品目 */
+  const gi=GRE.test(q)&&!/ごみの日|収集日|ごみ袋|集積|不法投棄|ごみ出し|^粗大|あぷり|変更|見直し/.test(q);
+  const gm=GI.find(([w])=>q.includes(w));
+  if(gm&&(gi||q.length<=gm[0].length+1)){const g=gm[1];
+    add('bot',`<h2>${esc(g[0])}の出し方</h2><div class="gomi">${esc(g[2])}</div>${g[3]?`<p>${esc(g[3])}</p>`:''}${telHTML(['kankyo'])}${gomiSrc}${gomiMore}`);return}
+  if(gi){const c=gomiCore(q);const f=gomiFind(c);if(f.length){gomiShow(f);return}
+    if(c&&!/ごみ|家電|草|枝/.test(c)){add('bot',`<h2>その品目は見つけられませんでした</h2><p>別の呼び方で入れてみるか、市のごみ分別検索、アプリ「さんあ〜る」で調べてください。わからないときは生活環境課へ。</p>${telHTML(['kankyo'])}${gomiSrc}`);return}}
+  if(has(q,HOSP)&&!has(q,NIGHT)&&!has(q,['費','代','助成','控除','保険','熱','ばす','たくしー','足が','行く手段'])){
+    add('bot',`<h2>医療機関を探す</h2><p>診療科や市町村で病院・医院を探せるページがあります。症状から病名や診療科を判断することはできません。迷うときは、かかりつけの医療機関へ電話で相談しましょう。</p><p>${A(IRYO,'医療機関検索ページを開く')}</p><h3>こちらもどうぞ</h3>`+chips(['夜間・休日に急に具合が悪くなった','日曜・祝日の在宅当番医','小林市の救急医療体制']));return}
+  const qg=grams(raw);
+  const r=KB.map(e=>({e,s:scoreKB(e,q,qg)})).sort((a,b)=>b.s-a.s);const top=r[0];
+  const none=top.s<5||!(top.e.hit||top.e.nt.includes(q));
+  if(none){
+    const gs=gomiFind(gomiCore(q),true);if(gs.length){gomiShow(gs);return}
+  }
+  const exact=!none&&q.length>2&&!top.e.nt.includes(q)&&!top.e.nk.includes(q)&&PG.some(p=>norm(p.t)===q);
+  if(none||exact){
+    const pg=searchPages(raw,6,new Set());
+    if(pg.length){add('bot',`<h2>市ホームページに、関係のありそうなページがあります</h2><p>まとめた答えは用意できていませんが、こちらで確認できそうです。</p>${pagesHTML(pg)}${exact?'<h3>こちらもどうぞ</h3>'+chips([top.e.t]):''}`);return}
+    add('bot',`<h2>うまく見つけられませんでした</h2><p>「ごみ 収集日」「引っ越し 水道」のように、短い言葉で聞いてみてください。どこに聞けばよいか迷うときは、市役所の代表電話へ。</p>${telHTML(['daihyo'])}`+chips(CATS.map(c=>c[1])));return;
+  }
+  answer(top.e,r.slice(1,4).filter(x=>x.s>=5&&x.s>=top.s*.55).map(x=>x.e.t),raw);
+}
+function showCat(name){
+  const c=CATS.find(x=>x[1]===name);
+  if(c){add('me',esc(name));
+    let h=`<h2>${esc(name)}</h2><p>知りたいことを選んでください。</p>`;
+    h+=chips(c[0]==='fukushi'?SUB.map(s=>s.n).concat(KB.filter(e=>e.c==='fukushi'&&!e.sc).map(e=>e.t)):KB.filter(e=>e.c===c[0]).map(e=>e.t));
+    add('bot',h);return true}
+  const s=SUB.find(x=>x.n===name);
+  if(s){add('me',esc(name));add('bot',`<h2>${esc(name)}</h2><p>知りたいことを選んでください。</p>`+chips(KB.filter(e=>e.sc===s.id).map(e=>e.t)));return true}
+  return false;
+}
+function pick(t){if(showCat(t))return; /* 分野と見出しのボタンは、用意した答えをすぐ出す(AIは使わない) */
+  if(busy)return;const e=KB.find(x=>x.t===t);if(e){add('me',esc(t));answer(e);remember(t,e.p.join('\n'))}else ask(t)}
+function greet(){add('bot','<h2>こんにちは</h2><p>小林市のことで、知りたいことを入力してください。「来月、家族で引っ越します。何から始めたらいい?」のように、話しかけるように聞いてください。続けての質問もできます。お名前や住所は入力しないでください。</p>'+chips(['来月、小林市に引っ越します。何をすればいい?','古いソファとフライパンを捨てたい','赤ちゃんが生まれました。お金の支援はある?','家族が亡くなったときの手続き','避難所を知りたい','小林市に移住したい',...(today()<='2026-12-27'?['知事選挙の期日前投票']:[])]))}
+$('#f').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#q').value;$('#q').value='';ask(v)});
+log.addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(b)pick(b.dataset.t)});
+$('#cats').innerHTML=CATS.map(c=>`<button class="cat" type="button" data-t="${esc(c[1])}"><b>${esc(c[1])}</b><span>${c[2].split('・').map((x,i,a)=>`<i>${esc(x)}${i<a.length-1?'・':''}</i>`).join('')}</span></button>`).join('');
+$('#cats').addEventListener('click',ev=>{const b=ev.target.closest('.cat');if(b){pick(b.dataset.t);if(innerWidth<=860)$('.chat').scrollIntoView({block:'start'})}});
+const reset=()=>{gen++;history.length=0;setBusy(false);log.innerHTML='';$('#q').value='';greet();log.scrollTop=0;$('.chat').scrollIntoView({block:'nearest'})};
+$('#reset').addEventListener('click',reset);
+/* ヘッダーメニュー */
+const mb=$('#bm-btn'),mm=$('#bm-menu');
+const setOpen=o=>{mm.hidden=!o;mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'メニューを閉じる':'メニューを開く')};
+mb.addEventListener('click',()=>setOpen(mm.hidden));
+mm.addEventListener('click',ev=>{if(!ev.target.closest('.bm-item'))return;setOpen(false);if(ev.target.closest('#bm-reset')){reset();window.scrollTo(0,0)}});
+document.addEventListener('click',ev=>{if(!mm.hidden&&!mm.contains(ev.target)&&!mb.contains(ev.target))setOpen(false)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!mm.hidden){setOpen(false);mb.focus()}});
+greet();log.scrollTop=0;
+}
+</script>
+</body>
+</html>
